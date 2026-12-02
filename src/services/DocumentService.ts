@@ -1,6 +1,6 @@
 import jsPDF from "jspdf";
 import { measureRows, itemsWithMeasures } from "../utils/measures";
-import { CompanySettings, DocumentSettings, Order, PAYMENT_METHOD_LABELS, CLIENT_CATEGORY_LABELS, ORDER_STATUS_LABELS } from "../types";
+import { CompanySettings, DocumentSettings, Order, OrderItem, PAYMENT_METHOD_LABELS, CLIENT_CATEGORY_LABELS, ORDER_STATUS_LABELS } from "../types";
 import { hasPaymentLaunched } from "../utils/orderTotals";
 
 /** Trava de segurança: contrato e termo de retirada só são gerados (PDF / e-mail) para pedido com
@@ -309,6 +309,147 @@ export function downloadMeasuresPdf(orders: Order[], fileName: string) {
   );
   if (count === 0) c.paragraph("Nenhuma medida registrada para o(s) pedido(s) selecionado(s).");
   c.doc.save(fileName);
+}
+
+/** ---------------- LISTA DE SEPARAÇÃO (cartões para impressão em A4) ---------------- */
+
+export interface PickingCardData {
+  order: Order;
+  /** Telefone já resolvido (do pedido ou, se faltar, do cadastro do cliente). */
+  phone: string;
+  /** Rótulos das datas que fizeram o pedido entrar na lista (ex.: "Retirada"). Ficam em destaque. */
+  kinds: string[];
+  items: { item: OrderItem; color?: string; brand?: string }[];
+}
+
+function pickingCardLines(c: PickingCardData): number {
+  const o = c.order;
+  const dates = [o.pickupDate, o.fittingDate, o.eventDate, o.returnDate].filter(Boolean).length;
+  let n = 3 + Math.ceil(dates / 2);
+  c.items.forEach(({ item }) => {
+    n += 1.5;
+    if (item.components && item.components.length > 0) n += 1;
+    (item.measures || []).forEach((m, _i, arr) => {
+      if (arr.length > 1) n += 1;
+      if (item.measureKind) {
+        measureRows(item.measureKind, m).forEach((r) => {
+          n += Math.max(1, Math.ceil((r.label.length + r.value.length) / 46));
+        });
+      }
+    });
+  });
+  return n;
+}
+
+function pickingCardHtml(c: PickingCardData): string {
+  const o = c.order;
+  const when = (label: string, date?: string, time?: string) =>
+    date ? `<div class="pl-d${c.kinds.includes(label) ? " on" : ""}"><span>${label}:</span> ${dateBR(date)}${time ? ` ${esc(time)}` : ""}</div>` : "";
+
+  const items = c.items
+    .map(({ item, color, brand }) => {
+      const meta = [color, brand, item.components && item.components.length > 0 ? item.components.join(", ") : ""].filter(Boolean);
+      const measures = (item.measures || [])
+        .map((m, idx, arr) => {
+          if (!item.measureKind) return "";
+          const rows = measureRows(item.measureKind, m);
+          if (rows.length === 0) return "";
+          return `${arr.length > 1 ? `<div class="pl-unit">Unidade ${idx + 1} de ${arr.length}</div>` : ""}
+            <table class="pl-m"><tbody>${rows.map((r) => `<tr><td>${esc(r.label)}</td><td>${esc(r.value)}</td></tr>`).join("")}</tbody></table>`;
+        })
+        .join("");
+      return `<div class="pl-it">
+        <div class="pl-it-h"><b>${esc(item.productName)}</b> <span class="g">(${esc(item.internalCode)})</span>${item.quantity > 1 ? ` <b>× ${item.quantity}</b>` : ""}</div>
+        ${meta.length > 0 ? `<div class="pl-meta">${esc(meta.join(" · "))}</div>` : ""}
+        ${measures}
+      </div>`;
+    })
+    .join("");
+
+  return `<div class="pl-card">
+    <div class="pl-top"><span class="pl-client">${esc(o.clientName)}</span><span class="pl-num">${esc(o.orderNumber)}</span></div>
+    <div class="pl-phone">Tel.: <b>${c.phone ? esc(c.phone) : "—"}</b></div>
+    <div class="pl-dates">${when("Retirada", o.pickupDate, o.pickupTime)}${when("Prova", o.fittingDate, o.fittingTime)}${when("Evento", o.eventDate)}${when("Devolução", o.returnDate, o.returnTime)}</div>
+    ${items}
+  </div>`;
+}
+
+const PICKING_PRINT_STYLE = `
+  @page { size: A4; margin: 8mm; }
+  body { font-family: Arial, Helvetica, sans-serif !important; padding: 0 !important; max-width: none !important; margin: 0 !important; color: #111; }
+  * { box-sizing: border-box; }
+  .pl-head { font-size: 10pt; margin: 0 0 3mm; display: flex; justify-content: space-between; border-bottom: 1px solid #999; padding-bottom: 1.5mm; }
+  .pl-page { display: flex; gap: 4mm; align-items: flex-start; width: 194mm; page-break-after: always; break-after: page; }
+  .pl-page:last-child { page-break-after: auto; break-after: auto; }
+  .pl-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3mm; }
+  .pl-card { border: 1px solid #888; border-radius: 3px; padding: 2.2mm 2.8mm; font-size: 8.3pt; line-height: 1.3; break-inside: avoid; page-break-inside: avoid; }
+  .pl-top { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; border-bottom: 1px solid #ccc; padding-bottom: 1mm; margin-bottom: 1mm; }
+  .pl-client { font-weight: bold; font-size: 10pt; }
+  .pl-num { color: #555; white-space: nowrap; }
+  .pl-phone { margin-bottom: 1mm; }
+  .pl-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3mm; margin-bottom: 1.2mm; color: #444; }
+  .pl-d span { color: #777; }
+  .pl-d.on { color: #000; font-weight: bold; }
+  .pl-d.on span { color: #000; }
+  .pl-it { border-top: 1px dashed #bbb; padding-top: 1mm; margin-top: 1mm; }
+  .pl-it-h { font-size: 9pt; }
+  .pl-it .g, .pl-meta { color: #555; }
+  .pl-unit { font-size: 7.5pt; font-weight: bold; margin-top: 1mm; }
+  table.pl-m { width: 100%; border-collapse: collapse; margin-top: 0.5mm; }
+  table.pl-m td { padding: 0.5mm 1mm; border-bottom: 1px solid #e4e4e4; vertical-align: top; font-size: 8.3pt; line-height: 1.25; }
+  table.pl-m td:first-child { width: 55%; color: #444; }
+  table.pl-m td:last-child { font-weight: bold; }
+  .pl-solo .pl-card { font-size: 12pt; padding: 6mm 7mm; }
+  .pl-solo .pl-client { font-size: 16pt; }
+  .pl-solo .pl-it-h { font-size: 13pt; }
+  .pl-solo table.pl-m td { font-size: 12pt; }
+  .pl-solo { width: 194mm; }
+  @media screen {
+    body { background: #e9e9e9 !important; }
+    .pl-page, .pl-solo { background: #fff; padding: 8mm; width: 210mm; margin: 10px auto; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+  }
+`;
+
+/**
+ * Cartões da lista de separação para impressão em A4.
+ * - 1 pedido: um cartão grande, ocupando a folha;
+ * - 2 ou mais: cartões compactos em 2 colunas, empacotados para caber o máximo por folha.
+ */
+export function buildPickingCardsHtml(cards: PickingCardData[]): string {
+  const today = new Date().toLocaleDateString("pt-BR");
+  const head = (n: number) =>
+    `<div class="pl-head"><b>Lista de separação — Diamond Sect</b><span>${n} pedido(s) · impresso em ${today}</span></div>`;
+  if (cards.length === 0) return `<style>${PICKING_PRINT_STYLE}</style><p>Nenhum pedido selecionado.</p>`;
+
+  if (cards.length === 1) {
+    return `<style>${PICKING_PRINT_STYLE}</style><div class="pl-solo">${head(1)}${pickingCardHtml(cards[0])}</div>`;
+  }
+
+  // Empacota nas 2 colunas de cada folha por altura estimada (em "linhas" de texto).
+  const BUDGET = 60;
+  const pages: string[][][] = [[[], []]];
+  const used: number[][] = [[3, 0]]; // a 1ª folha perde espaço com o cabeçalho
+  let page = 0;
+  let col = 0;
+  cards.forEach((c) => {
+    const lines = pickingCardLines(c) + 1.5;
+    if (used[page][col] > 0 && used[page][col] + lines > BUDGET) {
+      if (col === 0) col = 1;
+      else {
+        page++;
+        col = 0;
+        pages.push([[], []]);
+        used.push([0, 0]);
+      }
+    }
+    pages[page][col].push(pickingCardHtml(c));
+    used[page][col] += lines;
+  });
+
+  const body = pages
+    .map((cols) => `<div class="pl-page">${cols.map((items) => `<div class="pl-col">${items.join("")}</div>`).join("")}</div>`)
+    .join("");
+  return `<style>${PICKING_PRINT_STYLE}</style>${head(cards.length)}${body}`;
 }
 
 export function openPrintWindow(bodyHtml: string, documentTitle: string) {
