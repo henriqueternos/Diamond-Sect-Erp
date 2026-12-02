@@ -186,12 +186,13 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   credito_cliente: "Crédito do cliente",
 };
 
-export type ClientCategory = "noivo" | "padrinho_madrinha" | "debutante" | "convidado";
+export type ClientCategory = "noivo" | "padrinho_madrinha" | "debutante" | "formando" | "convidado";
 
 export const CLIENT_CATEGORY_LABELS: Record<ClientCategory, string> = {
   noivo: "Noivo(a)",
   padrinho_madrinha: "Padrinho/Madrinha",
   debutante: "Debutante",
+  formando: "Formando(a)",
   convidado: "Convidado(a)",
 };
 

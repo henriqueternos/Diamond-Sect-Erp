@@ -5,6 +5,7 @@ import { CalendarService } from "../../services/CalendarService";
 import { ClientService } from "../../services/ClientService";
 import { AgendaItem, CalendarEvent, Client, Order } from "../../types";
 import { Modal, ConfirmDialog } from "../../components/Modal";
+import { ClientPicker } from "../../components/ClientPicker";
 import { useAuth } from "../../hooks/useAuth";
 import { toYMD } from "../../utils/dates";
 
@@ -117,6 +118,10 @@ export default function CalendarPage() {
       createdBy: user!.id,
       createdByName: user!.name,
     });
+    closeNewEvent();
+  }
+
+  function closeNewEvent() {
     setNewEventOpen(false);
     setNewTitle("");
     setNewTime("");
@@ -261,7 +266,7 @@ export default function CalendarPage() {
       </Modal>
 
       {/* Novo evento personalizado */}
-      <Modal open={newEventOpen} onClose={() => setNewEventOpen(false)} title="Novo evento na agenda">
+      <Modal open={newEventOpen} onClose={closeNewEvent} title="Novo evento na agenda">
         <form onSubmit={handleCreateEvent} className="space-y-4">
           <div>
             <label>Título *</label>
@@ -269,14 +274,7 @@ export default function CalendarPage() {
           </div>
           <div>
             <label>Cliente (opcional)</label>
-            <select value={newClientId} onChange={(e) => setNewClientId(e.target.value)}>
-              <option value="">Nenhum</option>
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.fullName} — {c.cpf}
-                </option>
-              ))}
-            </select>
+            <ClientPicker clients={clients} value={newClientId} onChange={setNewClientId} />
           </div>
           <div>
             <label>Horário</label>
@@ -287,7 +285,7 @@ export default function CalendarPage() {
             <textarea rows={3} value={newDescription} onChange={(e) => setNewDescription(e.target.value)} />
           </div>
           <div className="flex justify-end gap-2">
-            <button type="button" className="btn-secondary" onClick={() => setNewEventOpen(false)}>
+            <button type="button" className="btn-secondary" onClick={closeNewEvent}>
               Cancelar
             </button>
             <button type="submit" className="btn-primary">
