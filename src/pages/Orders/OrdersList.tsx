@@ -505,7 +505,10 @@ export default function OrdersList() {
                     <span className="text-diamond font-medium">{o.orderNumber}</span>
                   )}
                 </td>
-                <td>{o.clientName}</td>
+                <td>
+                  {o.clientName}
+                  {o.hostName && <span className="block text-[11px] text-mist-500">Evento de {o.hostName}</span>}
+                </td>
                 <td className="capitalize">{o.type}</td>
                 <td>
                   {o.status === "cancelado" ? (
@@ -561,6 +564,11 @@ export default function OrdersList() {
             <p>
               <span className="text-mist-500">Cliente:</span> {summaryOrder.clientName} ({summaryOrder.clientCpf})
             </p>
+            {summaryOrder.hostName && (
+              <p>
+                <span className="text-mist-500">Anfitrião do evento:</span> {summaryOrder.hostName}
+              </p>
+            )}
             <p>
               <span className="text-mist-500">Telefone:</span> {summaryOrder.clientPhone}
             </p>

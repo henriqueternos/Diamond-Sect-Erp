@@ -240,6 +240,11 @@ export interface Order {
   clientCategory: ClientCategory;
   clientCategoryNotes?: string; // uso interno — nunca aparece no contrato
 
+  /** Anfitrião do evento (opcional): outro cliente cadastrado (noivo, noiva, aniversariante...)
+   *  ao qual este pedido pertence. Serve só para organizar — não tem valor, crédito nem pagamento. */
+  hostClientId?: string;
+  hostName?: string; // cópia do nome, para exibir mesmo se o cadastro mudar
+
   orderDate: string;
   eventDate?: string;
   fittingDate?: string;

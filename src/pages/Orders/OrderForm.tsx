@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Client, Order, OrderItem, OrderType, PaymentMethod, PAYMENT_METHOD_LABELS, Product, ClientCategory, CLIENT_CATEGORY_LABELS, ORDER_STATUS_LABELS, SurchargeMode, MeasureValues } from "../../types";
 import { ClientService } from "../../services/ClientService";
-import { CloudinaryService } from "../../services/CloudinaryService";
+import { ZoomableImage } from "../../components/ImageLightbox";
 import { ProductService } from "../../services/ProductService";
 import { OrderService, ConflictInfo, calcTotals } from "../../services/OrderService";
 import { PaymentService } from "../../services/PaymentService";
@@ -22,6 +22,7 @@ import {
 import { effectiveItemComponents } from "../../utils/components";
 import { measureSpecFor, missingMeasures, cleanMeasures, MeasureSpec } from "../../utils/measures";
 import { useAuth } from "../../hooks/useAuth";
+import { ClientPicker } from "../../components/ClientPicker";
 
 export function OrderForm({
   existingOrder,
@@ -38,6 +39,8 @@ export function OrderForm({
   const [products, setProducts] = useState<Product[]>([]);
 
   const [clientId, setClientId] = useState(existingOrder?.clientId || "");
+  // Anfitrião do evento: opcional e sem ligação com valores.
+  const [hostClientId, setHostClientId] = useState(existingOrder?.hostClientId || "");
   const [type, setType] = useState<OrderType>(existingOrder?.type || "locacao");
   const [clientCategory, setClientCategory] = useState<ClientCategory | "">(existingOrder?.clientCategory || "");
   // Controle de nota fiscal fica numa coleção própria, separada do pedido —
@@ -115,6 +118,9 @@ export function OrderForm({
   }, [type]);
 
   const client = clients.find((c) => c.id === clientId);
+  const hostClient = clients.find((c) => c.id === hostClientId);
+  // Se o cadastro do anfitrião sumiu, mantém o nome que já estava salvo no pedido.
+  const hostName = hostClientId ? hostClient?.fullName || (hostClientId === existingOrder?.hostClientId ? existingOrder?.hostName || "" : "") : "";
   const pickProduct = products.find((p) => p.id === pickProductId);
   const filteredProducts = useMemo(() => ProductService.search(products, productSearchTerm), [products, productSearchTerm]);
   const filteredClients = useMemo(() => ClientService.search(clients, clientSearchTerm), [clients, clientSearchTerm]);
@@ -462,6 +468,8 @@ export function OrderForm({
             items: effectiveItems,
             clientCategory: clientCategory as ClientCategory,
             clientCategoryNotes,
+            hostClientId: hostClientId || "",
+            hostName,
             orderDate,
             eventDate,
             fittingDate,
@@ -522,6 +530,8 @@ export function OrderForm({
         items: effectiveItems,
         clientCategory: clientCategory as ClientCategory,
         clientCategoryNotes,
+        hostClientId: hostClientId || "",
+        hostName,
         orderDate,
         eventDate,
         fittingDate,
@@ -653,6 +663,30 @@ export function OrderForm({
           </div>
         </div>
 
+        <div className="mt-4 pt-4 border-t border-ink-600/70">
+          <label>
+            Anfitrião do evento <span className="normal-case font-normal text-mist-500">(opcional)</span>
+          </label>
+          <ClientPicker
+            clients={clients.filter((c) => c.id !== clientId)}
+            value={hostClientId}
+            onChange={setHostClientId}
+            placeholder="Buscar o cliente cadastrado dono do evento (noivo, noiva, aniversariante...)"
+          />
+          {hostClientId && !hostClient && hostName && (
+            <p className="text-xs text-mist-300 mt-1">
+              Anfitrião salvo: <b>{hostName}</b> (cadastro não encontrado).{" "}
+              <button type="button" className="text-diamond hover:underline" onClick={() => setHostClientId("")}>
+                Remover
+              </button>
+            </p>
+          )}
+          <p className="text-[11px] text-mist-500 mt-1">
+            Use quando quem está alugando faz parte do evento de outra pessoa. Serve só para organizar: não altera
+            valores, crédito nem pagamento.
+          </p>
+        </div>
+
         <div className="mt-4 pt-4 border-t border-ink-600/70 space-y-3">
           <p className="text-sm font-semibold text-mist-100">Categoria do cliente *</p>
           <div className="flex flex-wrap gap-2">
@@ -738,7 +772,7 @@ export function OrderForm({
         {pickProduct && (
           <div className="mt-3 flex items-center gap-3 rounded-xl border border-champagne-soft/50 bg-champagne-dim/20 p-3">
             {pickProduct.photoUrl && (
-              <img src={CloudinaryService.thumb(pickProduct.photoUrl, 120)} alt="" className="w-14 h-14 rounded-lg object-cover border border-champagne-soft/60" />
+              <ZoomableImage url={pickProduct.photoUrl} alt={pickProduct.name} thumbSize={240} className="w-24 h-24 rounded-lg object-cover border border-champagne-soft/60" />
             )}
             <div className="text-sm">
               <p className="font-semibold text-mist-100">{pickProduct.name}</p>
@@ -1170,11 +1204,23 @@ export function OrderForm({
 
       {/* 6 — Observações e nota fiscal */}
       <Section n={6 + off} title="Observações e nota fiscal">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label>Detalhes do pedido (aparece no contrato)</label>
-            <textarea rows={3} value={orderDetails} onChange={(e) => setOrderDetails(e.target.value)} />
+        <div className="mb-4 rounded-xl border-2 border-champagne bg-champagne-dim/30 p-4">
+          <div className="flex flex-wrap items-center gap-2 mb-1">
+            <label className="!mb-0 text-mist-100">Observação do contrato — informação complementar</label>
+            <span className="badge bg-champagne text-ink-900 font-semibold uppercase tracking-wider">Aparece no contrato</span>
           </div>
+          <p className="text-xs text-mist-300 mb-2">
+            Tudo o que for escrito aqui será impresso no contrato, na seção <b>"Informações complementares"</b>, e o
+            cliente vai ler. Não coloque nada interno ou sigiloso (para isso, use as observações internas abaixo).
+          </p>
+          <textarea
+            rows={4}
+            value={orderDetails}
+            onChange={(e) => setOrderDetails(e.target.value)}
+            placeholder="Ex.: ajuste da barra combinado, acessório incluso, horário especial de retirada..."
+          />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label>Observações internas (não aparece no contrato)</label>
             <textarea rows={3} value={internalNotes} onChange={(e) => setInternalNotes(e.target.value)} />

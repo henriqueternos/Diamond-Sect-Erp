@@ -30,6 +30,12 @@ export const CloudinaryService = {
     return data.secure_url as string;
   },
 
+  /** Versão grande para visualização em tela cheia (limita a 1800px, qualidade automática). */
+  full(url?: string): string {
+    if (!url) return "";
+    return url.includes("/upload/") ? url.replace("/upload/", "/upload/c_limit,w_1800,q_auto:best,f_auto/") : url;
+  },
+
   /** Versão reduzida para miniaturas (usa transformação do Cloudinary). */
   thumb(url?: string, size = 96): string {
     if (!url) return "";

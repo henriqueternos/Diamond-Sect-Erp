@@ -132,7 +132,7 @@ export function buildContractHtml(order: Order, company: CompanySettings, settin
       <div><b>Valor em aberto: ${money(order.openValue)}</b></div>
     </div>
 
-    ${order.orderDetails ? `<h2>Detalhes do pedido</h2><p class="clause">${esc(order.orderDetails)}</p>` : ""}
+    ${order.orderDetails ? `<h2>Informações complementares</h2><p class="clause" style="white-space:pre-wrap">${esc(order.orderDetails)}</p>` : ""}
 
     <h2>Cláusulas</h2>
     <p class="clause">${esc(settings.introText)}</p>
@@ -645,7 +645,7 @@ export function downloadContractPdf(order: Order, company: CompanySettings, sett
   c.row("Valor em aberto", money(order.openValue));
 
   if (order.orderDetails) {
-    c.h2("Detalhes do pedido");
+    c.h2("Informações complementares");
     c.paragraph(order.orderDetails);
   }
 

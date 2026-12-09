@@ -8,7 +8,7 @@ import { effectiveItemComponents } from "../../utils/components";
 import { dateBR, todayYMD } from "../../utils/dates";
 import { Modal, ConfirmDialog } from "../../components/Modal";
 import { ImageUpload } from "../../components/ImageUpload";
-import { CloudinaryService } from "../../services/CloudinaryService";
+import { ZoomableImage } from "../../components/ImageLightbox";
 import { ProductStatusBadge } from "../../components/StatusBadge";
 import { useAuth } from "../../hooks/useAuth";
 import { exportTableExcel, importExcelFile, ExportColumn } from "../../services/ExportService";
@@ -529,7 +529,7 @@ export default function ProductsList() {
                 <td className="text-mist-100 font-medium">
                   <div className="flex items-center gap-2">
                     {p.photoUrl ? (
-                      <img src={CloudinaryService.thumb(p.photoUrl, 80)} alt="" loading="lazy" className="w-10 h-10 rounded object-cover border border-white/10 shrink-0" />
+                      <ZoomableImage url={p.photoUrl} alt={p.name} thumbSize={120} className="w-12 h-12 rounded object-cover border border-white/10" />
                     ) : (
                       <div className="w-10 h-10 rounded bg-white/5 shrink-0" />
                     )}
@@ -736,7 +736,7 @@ export default function ProductsList() {
           </div>
           <div>
             <label>Foto (opcional)</label>
-            <ImageUpload value={form.photoUrl} onChange={(u) => update("photoUrl", u)} folder="diamond-sect/produtos" />
+            <ImageUpload value={form.photoUrl} onChange={(u) => update("photoUrl", u)} folder="diamond-sect/produtos" maxKB={100} />
           </div>
 
           <div className="md:col-span-3">
@@ -765,7 +765,7 @@ export default function ProductsList() {
       >
         <div className="space-y-3">
           {liveAvailabilityProduct?.photoUrl && (
-            <img src={CloudinaryService.thumb(liveAvailabilityProduct.photoUrl, 240)} alt="" className="w-24 h-24 rounded-lg object-cover border border-white/10" />
+            <ZoomableImage url={liveAvailabilityProduct.photoUrl} alt={liveAvailabilityProduct.name} thumbSize={400} className="w-40 h-40 rounded-lg object-cover border border-white/10" />
           )}
           <div className="grid grid-cols-3 gap-3 text-sm">
             <div className="card p-3">

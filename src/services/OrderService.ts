@@ -400,6 +400,7 @@ export const OrderService = {
       [
         o.orderNumber,
         o.clientName,
+        o.hostName,
         o.clientCpf,
         o.clientPhone,
         o.status,
