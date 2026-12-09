@@ -18,7 +18,7 @@ export const DEFAULT_CONTRACT_SETTINGS_LOCACAO: DocumentSettings = {
     "A retirada e a devolução deverão respeitar as datas e horários definidos neste contrato.",
     "O(s) produto(s) locado(s) permanece(m) de propriedade da empresa em todo o período, devendo ser devolvido(s) ao final da locação.",
   ],
-  footer: "Este documento foi gerado automaticamente pelo sistema Diamond Sect.",
+  footer: "Este documento foi gerado automaticamente pelo sistema RIKVEN.",
   clientSignatureLabel: "Nome completo + CPF",
   companySignatureLabel: "Razão social",
 };
@@ -32,7 +32,7 @@ export const DEFAULT_CONTRACT_SETTINGS_VENDA: DocumentSettings = {
     "O(a) cliente declara ter examinado o(s) produto(s) e aceita seu estado no ato da entrega.",
     "Trocas e devoluções seguem a política comercial vigente da empresa, informada no ato da venda.",
   ],
-  footer: "Este documento foi gerado automaticamente pelo sistema Diamond Sect.",
+  footer: "Este documento foi gerado automaticamente pelo sistema RIKVEN.",
   clientSignatureLabel: "Nome completo + CPF",
   companySignatureLabel: "Razão social",
 };
@@ -48,7 +48,7 @@ export const DEFAULT_WITHDRAWAL_SETTINGS: DocumentSettings = {
     "O(a) cliente confere e aceita o(s) produto(s) no estado em que se encontram no ato da retirada.",
     "A devolução deve ocorrer na data e horário combinados, sob pena de cobrança de diária adicional.",
   ],
-  footer: "Este documento foi gerado automaticamente pelo sistema Diamond Sect.",
+  footer: "Este documento foi gerado automaticamente pelo sistema RIKVEN.",
   clientSignatureLabel: "Nome completo + CPF",
   companySignatureLabel: "Razão social",
 };

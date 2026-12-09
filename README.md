@@ -1,4 +1,10 @@
-# Diamond Sect — Sistema de Locação
+# RIKVEN Sistemas — Sistema de Locação
+
+> Identidade visual: logotipo RIKVEN em metal escovado (grafite + prata). Os arquivos
+> ficam em `src/assets/` (logo) e `public/` (favicon e ícones). As cores da marca
+> estão em `tailwind.config.js` (`diamond` = grafite, `silver` = prata, `steel` = azul-aço
+> dos status). Os nomes internos do Firebase/Cloudinary e o domínio `@diamondsect.local`
+> dos usuários foram mantidos de propósito, para não quebrar logins e fotos existentes.
 
 Projeto em React + TypeScript + Firebase (Auth + Firestore), 100% no plano gratuito
 (Spark), hospedado no GitHub Pages.
@@ -264,7 +270,7 @@ sozinho** — nunca mais precisa rodar `npm run build` na sua máquina.
 
 ```
 src/
-  components/     Modal, ConfirmDialog, badges, DiamondMark, ProtectedRoute,
+  components/     Modal, ConfirmDialog, badges, BrandMark, ProtectedRoute,
                   GlobalSearch, NotificationsBell
   contexts/       AuthContext
   firebase/       firebaseConfig.ts, secondaryAuth.ts

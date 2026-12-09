@@ -61,7 +61,7 @@ export function NotificationsBell() {
   }, [orders, logs]);
 
   const toneClass: Record<Alert["tone"], string> = {
-    diamond: "text-diamond",
+    diamond: "text-steel",
     warn: "text-warn",
     danger: "text-danger",
     champagne: "text-champagne",

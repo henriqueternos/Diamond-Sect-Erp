@@ -21,15 +21,31 @@ export default {
           500: "#646B7C", // texto secundário
           700: "#9AA0AD", // texto bem discreto / placeholder
         },
+        // Marca RIKVEN: grafite + prata escovado (tirado do logotipo).
+        // "diamond" = cor de ação/marca (botões, links, seleção) — grafite.
         diamond: {
-          DEFAULT: "#0E7C91",
-          soft: "#0AA0B8",
-          dim: "#8FD9E3",
+          DEFAULT: "#2A2F37",
+          soft: "#4A515D",
+          dim: "#C9CDD4",
         },
+        // "silver" = contornos e detalhes metálicos (antes dourados).
+        silver: {
+          DEFAULT: "#8C929C",
+          soft: "#B9BEC6",
+          dim: "#E8EAEE",
+        },
+        // "steel" = azul-aço, só para estados informativos (prova, confirmado…)
+        // para que os selos de status continuem distinguíveis entre si.
+        steel: {
+          DEFAULT: "#2F6FA3",
+          soft: "#4E8FC4",
+          dim: "#BFD8EC",
+        },
+        // "champagne" = bronze, usado só como cor de destaque de status.
         champagne: {
-          DEFAULT: "#A9812E",
-          soft: "#C9A66B",
-          dim: "#EDE0C3",
+          DEFAULT: "#9A6B2F",
+          soft: "#B98A4E",
+          dim: "#EBDCC3",
         },
         danger: "#D1435B",
         success: "#1E9A5A",

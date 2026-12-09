@@ -596,7 +596,7 @@ export default function OrdersList() {
                 <p className="text-mist-500">Medidas:</p>
                 {itemsWithMeasures(summaryOrder.items).flatMap((i, n) =>
                   (i.measures || []).map((m, u, arr) => (
-                    <div key={`${i.productId}-${n}-${u}`} className="rounded-lg border border-champagne-soft/50 p-3">
+                    <div key={`${i.productId}-${n}-${u}`} className="rounded-lg border border-silver-soft/50 p-3">
                       <p className="font-semibold text-mist-100">
                         {i.productName} <span className="text-mist-500 text-xs font-normal">({i.internalCode})</span>
                         {arr.length > 1 && <span className="ml-2 text-xs text-champagne">unidade {u + 1} de {arr.length}</span>}

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { DiamondMark } from "../components/DiamondMark";
+import { BrandFull, BrandMark } from "../components/BrandMark";
 import { Modal } from "../components/Modal";
 import { AuthService } from "../services/AuthService";
 import { useAuth } from "../hooks/useAuth";
@@ -53,16 +53,16 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-ink-900 flex items-center justify-center px-4 relative overflow-hidden">
-      <div className="absolute -top-24 -right-24 opacity-20 blur-sm">
-        <DiamondMark size={420} />
+    <div className="min-h-screen bg-[#0B0C0E] flex items-center justify-center px-4 py-8 relative overflow-hidden">
+      <div className="absolute -top-24 -right-24 opacity-[0.07] pointer-events-none select-none">
+        <BrandMark height={420} />
       </div>
+      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.06),transparent_60%)]" />
 
       <div className="relative w-full max-w-sm">
         <div className="flex flex-col items-center mb-8">
-          <DiamondMark size={56} />
-          <h1 className="font-display text-4xl mt-4 text-mist-100">Diamond Sect</h1>
-          <p className="text-xs uppercase tracking-[0.25em] text-mist-500 mt-1">Sistema de Locação</p>
+          <BrandFull width={260} />
+          <p className="text-xs uppercase tracking-[0.25em] text-neutral-400 mt-4">Sistema de Locação</p>
         </div>
 
         <form onSubmit={handleSubmit} className="card p-7 space-y-4">
@@ -110,7 +110,7 @@ export default function Login() {
           </button>
         </form>
 
-        <p className="text-center text-xs text-mist-700 mt-6">
+        <p className="text-center text-xs text-neutral-500 mt-6">
           Acesso restrito. Após 5 tentativas incorretas, o login será bloqueado temporariamente.
         </p>
       </div>

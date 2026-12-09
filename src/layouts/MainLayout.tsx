@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { DiamondMark } from "../components/DiamondMark";
+import { BrandMark, BrandWordmark } from "../components/BrandMark";
 import { GlobalSearch } from "../components/GlobalSearch";
 import { NotificationsBell } from "../components/NotificationsBell";
 import { useAuth } from "../hooks/useAuth";
@@ -66,11 +66,12 @@ export function MainLayout() {
           transition-transform lg:transition-[width] duration-200
         `}
       >
-        <div className="flex items-center gap-3 px-4 h-16 border-b border-ink-600 shrink-0">
-          <DiamondMark size={30} />
+        {/* Faixa preta de marca: o logotipo é prata sobre preto, então o
+            topo do menu fica escuro mesmo com o resto do sistema claro. */}
+        <div className="flex items-center gap-3 px-4 h-16 bg-[#0B0C0E] border-b border-[#23262B] shrink-0">
+          <BrandMark height={26} className="shrink-0" />
           <div className={`min-w-0 ${collapsed ? "lg:hidden" : ""}`}>
-            <p className="font-display text-lg leading-none text-mist-100 truncate">Diamond Sect</p>
-            <p className="text-[10px] tracking-widest text-mist-500 uppercase">Locação</p>
+            <BrandWordmark width={124} />
           </div>
         </div>
 

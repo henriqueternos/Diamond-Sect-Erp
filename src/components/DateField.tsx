@@ -166,7 +166,7 @@ export function DateField({
         aria-haspopup="dialog"
         aria-expanded={open}
         className={`w-full min-w-0 flex items-center justify-between gap-2 text-left bg-ink-700 border rounded-lg px-3 py-2 text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-          error ? "border-danger/70" : open ? "border-diamond/70 ring-1 ring-diamond/40" : "border-ink-500 hover:border-champagne-soft"
+          error ? "border-danger/70" : open ? "border-diamond/70 ring-1 ring-diamond/40" : "border-ink-500 hover:border-silver-soft"
         } ${valid ? "text-mist-100" : "text-mist-700"}`}
       >
         <span className="truncate">{buttonText}</span>
@@ -219,7 +219,7 @@ export function DateField({
               if (blocked) cls += "text-mist-700/60 line-through cursor-not-allowed";
               else if (selected) cls += "bg-diamond text-white font-semibold";
               else if (h) cls += "text-warn font-semibold bg-warn/10 hover:bg-warn/20";
-              else cls += "text-mist-100 hover:bg-champagne-dim/40";
+              else cls += "text-mist-100 hover:bg-silver-dim/40";
               if (isToday && !selected) cls += " ring-1 ring-diamond/60";
               return (
                 <button

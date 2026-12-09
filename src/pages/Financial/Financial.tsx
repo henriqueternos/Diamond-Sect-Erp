@@ -52,7 +52,7 @@ function ClickCard({ onClick, children }: { onClick: () => void; children: React
   );
 }
 
-const CHART_COLORS = ["#0E7C91", "#A9812E", "#1E9A5A", "#C3821A", "#D1435B"];
+const CHART_COLORS = ["#2A2F37", "#2F6FA3", "#1E9A5A", "#C3821A", "#D1435B"];
 
 export default function Financial() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -498,7 +498,7 @@ export default function Financial() {
               />
               <Bar
                 dataKey="value"
-                fill="#0E7C91"
+                fill="#2A2F37"
                 radius={[4, 4, 0, 0]}
                 style={{ cursor: "pointer" }}
                 onClick={(entry: any) => {
