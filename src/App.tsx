@@ -17,6 +17,7 @@ import InvoicesPage from "./pages/Invoices/InvoicesPage";
 import Reports from "./pages/Reports/Reports";
 import PickingList from "./pages/PickingList/PickingList";
 import LogsPage from "./pages/Logs/LogsPage";
+import DatabasePage from "./pages/Database/DatabasePage";
 
 export default function App() {
   // Em qualquer campo numérico do sistema, selecionar o conteúdo ao focar —
@@ -131,6 +132,14 @@ export default function App() {
             />
             <Route path="lista-separacao" element={<PickingList />} />
             <Route path="logs" element={<LogsPage />} />
+            <Route
+              path="banco-de-dados"
+              element={
+                <ProtectedRoute adminOnly>
+                  <DatabasePage />
+                </ProtectedRoute>
+              }
+            />
           </Route>
         </Routes>
       </HashRouter>

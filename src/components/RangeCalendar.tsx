@@ -70,13 +70,13 @@ export function RangeCalendar({ start, end, counts, onChange }: Props) {
             ? "bg-diamond text-white border-diamond"
             : inRange
             ? "bg-diamond/15 text-mist-100 border-transparent"
-            : "bg-ink-800 text-mist-100 border-ink-600 hover:border-champagne";
+            : "bg-ink-800 text-mist-100 border-ink-600 hover:border-silver";
           return (
             <button
               type="button"
               key={day}
               onClick={() => pick(day)}
-              className={`relative h-11 rounded-lg border text-sm transition-colors ${cls} ${day === today && !isEdge ? "ring-1 ring-champagne" : ""}`}
+              className={`relative h-11 rounded-lg border text-sm transition-colors ${cls} ${day === today && !isEdge ? "ring-1 ring-silver" : ""}`}
               title={n > 0 ? `${n} pedido(s)` : undefined}
             >
               {Number(day.slice(8, 10))}

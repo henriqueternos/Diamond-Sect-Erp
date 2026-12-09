@@ -71,23 +71,23 @@ h1, h2, h3 {
 .btn {
   @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all border disabled:opacity-40 disabled:cursor-not-allowed;
 }
-/* Todos os botões levam um contorno fino dourado (premium). */
+/* Todos os botões levam um contorno fino prateado. */
 .btn-primary {
-  @apply btn bg-diamond text-white hover:bg-diamond-soft border-champagne-soft shadow-sm shadow-diamond/20;
+  @apply btn bg-diamond text-white hover:bg-diamond-soft border-silver-soft shadow-sm shadow-diamond/20;
 }
 .btn-secondary {
-  @apply btn bg-ink-800 text-mist-100 hover:bg-champagne-dim/40 border-champagne-soft;
+  @apply btn bg-ink-800 text-mist-100 hover:bg-silver-dim/40 border-silver-soft;
 }
 .btn-danger {
-  @apply btn bg-danger text-white hover:opacity-90 border-champagne-soft;
+  @apply btn bg-danger text-white hover:opacity-90 border-silver-soft;
 }
 .btn-ghost {
-  @apply btn bg-transparent text-mist-500 hover:text-mist-100 hover:bg-champagne-dim/30 border-champagne-soft/60 hover:border-champagne;
+  @apply btn bg-transparent text-mist-500 hover:text-mist-100 hover:bg-silver-dim/30 border-silver-soft/60 hover:border-silver;
 }
 
-/* Ícones em medalhão com contorno dourado fino. */
+/* Ícones em medalhão com contorno prateado fino. */
 .icon-chip {
-  @apply inline-flex items-center justify-center w-7 h-7 rounded-full border border-champagne-soft/80 bg-ink-800 text-sm leading-none shrink-0 transition-colors;
+  @apply inline-flex items-center justify-center w-7 h-7 rounded-full border border-silver-soft/80 bg-ink-800 text-sm leading-none shrink-0 transition-colors;
 }
 
 .card {

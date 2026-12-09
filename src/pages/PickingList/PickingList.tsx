@@ -278,7 +278,7 @@ export default function PickingList() {
 
   function handlePrint() {
     const html = `
-      <h1 style="font-family:Georgia,serif;text-align:center;">Lista de separação — Diamond Sect</h1>
+      <h1 style="font-family:Georgia,serif;text-align:center;">Lista de separação — RIKVEN Sistemas</h1>
       <p style="text-align:center;color:#666;font-size:12px;">${rows.length} item(ns)</p>
       <table style="width:100%;border-collapse:collapse;font-size:11px;">
         <thead><tr>${columns.map((c) => `<th style="text-align:left;border-bottom:1px solid #ccc;padding:4px;">${c.label}</th>`).join("")}</tr></thead>
@@ -308,7 +308,7 @@ export default function PickingList() {
   }
 
   function handleExportPdf() {
-    exportTablePdf("Lista de separação — Diamond Sect", columns, exportRows(), `lista-separacao-${Date.now()}.pdf`, [
+    exportTablePdf("Lista de separação — RIKVEN Sistemas", columns, exportRows(), `lista-separacao-${Date.now()}.pdf`, [
       `${rows.length} item(ns) no período selecionado`,
     ]);
   }
@@ -448,7 +448,7 @@ export default function PickingList() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-lg overflow-hidden border border-champagne-soft">
+        <div className="inline-flex rounded-lg overflow-hidden border border-silver-soft">
           <button
             type="button"
             className={`px-4 py-2 text-sm font-semibold ${view === "cartoes" ? "bg-diamond text-white" : "bg-ink-800 text-mist-100"}`}

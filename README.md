@@ -1,4 +1,10 @@
-# Diamond Sect — Sistema de Locação
+# RIKVEN Sistemas — Sistema de Locação
+
+> Identidade visual: logotipo RIKVEN em metal escovado (grafite + prata). Os arquivos
+> ficam em `src/assets/` (logo) e `public/` (favicon e ícones). As cores da marca
+> estão em `tailwind.config.js` (`diamond` = grafite, `silver` = prata, `steel` = azul-aço
+> dos status). Os nomes internos do Firebase/Cloudinary e o domínio `@diamondsect.local`
+> dos usuários foram mantidos de propósito, para não quebrar logins e fotos existentes.
 
 Projeto em React + TypeScript + Firebase (Auth + Firestore), 100% no plano gratuito
 (Spark), hospedado no GitHub Pages.
@@ -264,7 +270,7 @@ sozinho** — nunca mais precisa rodar `npm run build` na sua máquina.
 
 ```
 src/
-  components/     Modal, ConfirmDialog, badges, DiamondMark, ProtectedRoute,
+  components/     Modal, ConfirmDialog, badges, BrandMark, ProtectedRoute,
                   GlobalSearch, NotificationsBell
   contexts/       AuthContext
   firebase/       firebaseConfig.ts, secondaryAuth.ts
@@ -1268,3 +1274,22 @@ Firebase (ver `firestore.rules` e o guia de ativação em PDF).
 - Blazer avulso (sem "terno") não pede medidas de calça.
 - Não aparecem no contrato; ficam no resumo do pedido, e podem ser impressas/exportadas (menu ⋯ do pedido e Lista de separação).
 - Código: `src/utils/measures.ts`, `MeasureCard` em `OrderForm.tsx`, `buildMeasuresHtml`/`downloadMeasuresPdf` em `DocumentService.ts`.
+
+## Banco de dados (backup e restauração) — somente Administrador
+
+Menu **Banco de dados** (`/#/banco-de-dados`), visível e acessível apenas para o perfil
+Administrador.
+
+- **Exportar**: gera um `.zip` com `LEIA-ME.txt`, `manifest.json`, `firestore/<coleção>.json`
+  (todas as coleções do sistema) e `cloudinary/imagens/` (as fotos usadas nos cadastros, nas
+  mesmas pastas do Cloudinary) + `cloudinary/imagens.json`.
+- **Importar**: escolhe um `.zip` (ou o `.json` de uma coleção) no dispositivo, mostra o que
+  será restaurado e só grava após digitar `IMPORTAR`. Modo padrão: adicionar só o que falta;
+  opcional: sobrescrever. Logs nunca são alterados, o próprio perfil de quem importa é
+  preservado e o contador de pedidos nunca diminui. Opcionalmente reenvia as fotos ao
+  Cloudinary e atualiza os endereços (útil ao restaurar numa conta nova).
+- Limites: senhas/contas do Firebase Authentication não são exportáveis pelo navegador; o
+  Cloudinary só é lido pelas fotos referenciadas nos cadastros (a API completa exigiria o
+  API Secret, que nunca deve ficar no navegador).
+- Código: `src/pages/Database/DatabasePage.tsx`, `src/services/BackupService.ts`,
+  `src/utils/backupFormat.ts`, `src/utils/zip.ts` (leitor/gerador de ZIP sem dependências).

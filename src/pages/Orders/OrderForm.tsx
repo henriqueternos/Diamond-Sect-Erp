@@ -695,8 +695,8 @@ export function OrderForm({
                 key={value}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm normal-case font-medium cursor-pointer transition-colors mb-0 ${
                   clientCategory === value
-                    ? "border-champagne bg-champagne-dim/60 text-mist-100"
-                    : "border-champagne-soft/50 text-mist-300 hover:bg-champagne-dim/30"
+                    ? "border-champagne bg-silver-dim text-mist-100"
+                    : "border-silver-soft/50 text-mist-300 hover:bg-silver-dim/30"
                 }`}
               >
                 <input
@@ -770,9 +770,9 @@ export function OrderForm({
         </div>
 
         {pickProduct && (
-          <div className="mt-3 flex items-center gap-3 rounded-xl border border-champagne-soft/50 bg-champagne-dim/20 p-3">
+          <div className="mt-3 flex items-center gap-3 rounded-xl border border-silver-soft/50 bg-champagne-dim/20 p-3">
             {pickProduct.photoUrl && (
-              <ZoomableImage url={pickProduct.photoUrl} alt={pickProduct.name} thumbSize={240} className="w-24 h-24 rounded-lg object-cover border border-champagne-soft/60" />
+              <ZoomableImage url={pickProduct.photoUrl} alt={pickProduct.name} thumbSize={240} className="w-24 h-24 rounded-lg object-cover border border-silver-soft/60" />
             )}
             <div className="text-sm">
               <p className="font-semibold text-mist-100">{pickProduct.name}</p>
@@ -784,7 +784,7 @@ export function OrderForm({
         )}
 
         {pickProduct?.componentNames && pickProduct.componentNames.length > 0 && (
-          <div className="mt-3 border border-champagne-soft/50 rounded-xl p-3 space-y-2">
+          <div className="mt-3 border border-silver-soft/50 rounded-xl p-3 space-y-2">
             <p className="text-xs font-semibold text-mist-300 uppercase tracking-wider">Componentes que serão locados *</p>
             <div className="flex flex-wrap gap-4">
               {pickProduct.componentNames.map((name) => (
@@ -859,11 +859,11 @@ export function OrderForm({
               <li
                 key={key}
                 className={`rounded-xl border p-3 space-y-2 ${
-                  hasError ? "border-danger/50 bg-danger/5" : dateValueOf[key] ? "border-champagne-soft/70 bg-champagne-dim/10" : "border-ink-600"
+                  hasError ? "border-danger/50 bg-danger/5" : dateValueOf[key] ? "border-silver-soft/70 bg-champagne-dim/10" : "border-ink-600"
                 }`}
               >
                 <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 shrink-0 rounded-full border border-champagne-soft text-champagne text-xs font-semibold flex items-center justify-center bg-champagne-dim/30">
+                  <span className="w-6 h-6 shrink-0 rounded-full border border-silver-soft text-champagne text-xs font-semibold flex items-center justify-center bg-champagne-dim/30">
                     {idx + 1}
                   </span>
                   <div className="min-w-0">
@@ -914,7 +914,7 @@ export function OrderForm({
               return (
                 <React.Fragment key={k}>
                   {i > 0 && <span className={gap < 0 ? "text-danger font-semibold" : "text-mist-700"}>{gap < 0 ? "fora de ordem ▸" : `${gapText(gap)} ▸`}</span>}
-                  <span className="px-2 py-0.5 rounded-full border border-champagne-soft/60 text-mist-300">
+                  <span className="px-2 py-0.5 rounded-full border border-silver-soft/60 text-mist-300">
                     <b className="font-semibold">{ORDER_DATE_LABELS[k]}</b> {dateBR(dateValueOf[k])}
                   </span>
                 </React.Fragment>
@@ -1024,7 +1024,7 @@ export function OrderForm({
           </div>
         </div>
 
-        <div className="mt-4 rounded-xl border border-champagne-soft/50 p-4 space-y-3">
+        <div className="mt-4 rounded-xl border border-silver-soft/50 p-4 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
             <div>
               <label>Acréscimo (R$)</label>
@@ -1167,7 +1167,7 @@ export function OrderForm({
       )}
 
       {/* Resumo */}
-      <div className="card p-5 border-champagne-soft/60">
+      <div className="card p-5 border-silver-soft/60">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div>
             <p className="text-xs uppercase tracking-wider text-mist-500">Valor dos produtos</p>
@@ -1188,7 +1188,7 @@ export function OrderForm({
         </div>
         <div className="mt-4 pt-4 border-t border-ink-600/70 flex flex-wrap items-center gap-x-3 gap-y-2">
           {isEdit ? (
-            <span className="badge bg-champagne-dim/60 text-mist-100">{ORDER_STATUS_LABELS[existingOrder!.status]}</span>
+            <span className="badge bg-silver-dim text-mist-100">{ORDER_STATUS_LABELS[existingOrder!.status]}</span>
           ) : (
             <span className={`badge ${totalPaidSoFar > 0 ? "bg-success/15 text-success" : "bg-warn/15 text-warn"}`}>
               {totalPaidSoFar > 0 ? "Confirmado" : "Orçamento"}
@@ -1236,7 +1236,7 @@ export function OrderForm({
               <label
                 key={String(val)}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm normal-case font-medium cursor-pointer mb-0 ${
-                  willIssueInvoice === val ? "border-champagne bg-champagne-dim/60 text-mist-100" : "border-champagne-soft/50 text-mist-300"
+                  willIssueInvoice === val ? "border-champagne bg-silver-dim text-mist-100" : "border-silver-soft/50 text-mist-300"
                 }`}
               >
                 <input type="radio" name="willIssueInvoice" className="!w-auto" checked={willIssueInvoice === val} onChange={() => setWillIssueInvoice(val as boolean)} />
@@ -1268,9 +1268,9 @@ export function OrderForm({
 /** Cartão de seção da tela de pedido: número dourado, título e subtítulo. */
 function Section({ n, title, hint, children }: { n: number; title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="card p-5 border-champagne-soft/50">
+    <section className="card p-5 border-silver-soft/50">
       <header className="flex items-center gap-3 mb-4">
-        <span className="w-8 h-8 shrink-0 rounded-full border border-champagne-soft text-champagne text-sm font-semibold flex items-center justify-center bg-champagne-dim/30">
+        <span className="w-8 h-8 shrink-0 rounded-full border border-silver-soft text-champagne text-sm font-semibold flex items-center justify-center bg-champagne-dim/30">
           {n}
         </span>
         <div className="min-w-0">
@@ -1347,8 +1347,8 @@ function MeasureCard({
   ];
 
   return (
-    <div className="rounded-xl border border-champagne-soft/60 overflow-hidden">
-      <div className="bg-champagne-dim/30 px-4 py-3 border-b border-champagne-soft/50">
+    <div className="rounded-xl border border-silver-soft/60 overflow-hidden">
+      <div className="bg-champagne-dim/30 px-4 py-3 border-b border-silver-soft/50">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="font-semibold text-mist-100">
@@ -1359,7 +1359,7 @@ function MeasureCard({
           </div>
           <span
             className={`text-[11px] px-2 py-0.5 rounded-full border ${
-              missing === 0 ? "border-success/40 text-success bg-success/10" : "border-champagne-soft text-champagne"
+              missing === 0 ? "border-success/40 text-success bg-success/10" : "border-silver-soft text-champagne"
             }`}
           >
             {missing === 0 ? "Completo" : `Faltam ${missing} campo(s)`}

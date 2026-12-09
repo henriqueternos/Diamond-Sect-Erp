@@ -14,7 +14,7 @@ interface Props {
 
 const GROUP_STYLE = {
   atrasadas: { label: "Atrasadas", text: "text-danger", badge: "bg-danger/15 text-danger" },
-  hoje: { label: "Hoje", text: "text-diamond", badge: "bg-diamond/15 text-diamond" },
+  hoje: { label: "Hoje", text: "text-steel", badge: "bg-steel/15 text-steel" },
   proximas: { label: "", text: "text-mist-300", badge: "bg-mist-500/15 text-mist-300" },
 } as const;
 

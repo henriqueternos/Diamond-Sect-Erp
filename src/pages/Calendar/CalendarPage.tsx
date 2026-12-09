@@ -13,7 +13,7 @@ const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 const TYPE_STYLE: Record<AgendaItem["type"], { label: string; dot: string; text: string }> = {
   evento: { label: "Evento", dot: "bg-mist-500", text: "text-mist-300" },
-  prova: { label: "Prova", dot: "bg-diamond", text: "text-diamond" },
+  prova: { label: "Prova", dot: "bg-steel", text: "text-steel" },
   retirada: { label: "Retirada", dot: "bg-champagne", text: "text-champagne" },
   devolucao: { label: "Devolução", dot: "bg-warn", text: "text-warn" },
 };

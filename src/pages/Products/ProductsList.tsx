@@ -240,7 +240,7 @@ export default function ProductsList() {
       componentNames: (p.componentNames || []).join(", "),
       notes: p.notes || "",
     }));
-    exportTableExcel(`estoque-diamond-sect-${todayYMD()}.xlsx`, "Estoque", EXCEL_COLUMNS, rows);
+    exportTableExcel(`estoque-rikven-${todayYMD()}.xlsx`, "Estoque", EXCEL_COLUMNS, rows);
   }
 
   // Compara cabeçalhos ignorando maiúsculas, acentos, espaços extras e
@@ -520,7 +520,7 @@ export default function ProductsList() {
                 <td>
                   <button
                     title="Ver disponibilidade"
-                    className="w-6 h-6 rounded-full bg-diamond/10 text-diamond text-xs border border-champagne-soft/80"
+                    className="w-6 h-6 rounded-full bg-diamond/10 text-diamond text-xs border border-silver-soft/80"
                     onClick={() => setAvailabilityProduct(p)}
                   >
                     ●

@@ -338,7 +338,7 @@ export default function Reports() {
 
   function handlePrint() {
     const html = `
-      <h1 style="font-family:Georgia,serif;text-align:center;">Relatório — Diamond Sect</h1>
+      <h1 style="font-family:Georgia,serif;text-align:center;">Relatório — RIKVEN Sistemas</h1>
       <p style="text-align:center;color:#666;font-size:12px;">${rows.length} item(ns) · ${distinctOrderIds.size} pedido(s)</p>
       <table style="width:100%;border-collapse:collapse;font-size:11px;">
         <thead><tr>${columns.map((c) => `<th style="text-align:left;border-bottom:1px solid #ccc;padding:4px;">${c.label}</th>`).join("")}</tr></thead>
@@ -351,11 +351,11 @@ export default function Reports() {
             .join("")}
         </tbody>
       </table>`;
-    openPrintWindow(html, "Relatório Diamond Sect");
+    openPrintWindow(html, "Relatório RIKVEN Sistemas");
   }
 
   function handleExportPdf() {
-    exportTablePdf("Relatório — Diamond Sect", columns, exportRows(), `relatorio-${Date.now()}.pdf`, [
+    exportTablePdf("Relatório — RIKVEN Sistemas", columns, exportRows(), `relatorio-${Date.now()}.pdf`, [
       `${rows.length} item(ns) · ${distinctOrderIds.size} pedido(s) · Total: ${money(totalValueSum)}`,
     ]);
   }
