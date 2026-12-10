@@ -17,6 +17,7 @@ import InvoicesPage from "./pages/Invoices/InvoicesPage";
 import Reports from "./pages/Reports/Reports";
 import PickingList from "./pages/PickingList/PickingList";
 import LogsPage from "./pages/Logs/LogsPage";
+import MeasureGuidePage from "./pages/MeasureGuide/MeasureGuidePage";
 import DatabasePage from "./pages/Database/DatabasePage";
 
 export default function App() {
@@ -131,6 +132,7 @@ export default function App() {
               }
             />
             <Route path="lista-separacao" element={<PickingList />} />
+            <Route path="ajuda-medidas" element={<MeasureGuidePage />} />
             <Route path="logs" element={<LogsPage />} />
             <Route
               path="banco-de-dados"

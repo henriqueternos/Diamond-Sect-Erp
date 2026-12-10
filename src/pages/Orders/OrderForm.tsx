@@ -20,6 +20,7 @@ import {
   validateOrderDates,
 } from "../../utils/orderDates";
 import { effectiveItemComponents } from "../../utils/components";
+import { MeasureHelp } from "../../components/MeasureHelp";
 import { measureSpecFor, missingMeasures, cleanMeasures, MeasureSpec } from "../../utils/measures";
 import { useAuth } from "../../hooks/useAuth";
 import { ClientPicker } from "../../components/ClientPicker";
@@ -1308,8 +1309,11 @@ function MeasureCard({
   const v = (k: string) => values[k] || "";
 
   const num = (k: string, label: string) => (
-    <div>
-      <label>{label} *</label>
+    <div className="flex flex-col justify-between">
+      <div className="flex items-end justify-between gap-2">
+        <label>{label} *</label>
+        <MeasureHelp field={k} />
+      </div>
       <div className="relative">
         <input
           className={`${inputCls} pr-10`}
@@ -1325,7 +1329,10 @@ function MeasureCard({
 
   const choice = (k: string, label: string, options: { value: string; label: string }[]) => (
     <div>
-      <label>{label} *</label>
+      <div className="flex items-end justify-between gap-2">
+        <label>{label} *</label>
+        <MeasureHelp field={k} />
+      </div>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <button

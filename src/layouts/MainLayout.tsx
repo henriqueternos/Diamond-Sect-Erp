@@ -19,6 +19,7 @@ const NAV_ITEMS: { to: string; label: string; icon: string; moduleKey?: ModuleKe
   { to: "/relatorios", label: "Relatórios", icon: "▥", moduleKey: "reports" },
   { to: "/notas-fiscais", label: "Notas Fiscais", icon: "🧾", moduleKey: "invoices" },
   { to: "/lista-separacao", label: "Lista de separação", icon: "☰" },
+  { to: "/ajuda-medidas", label: "Ajuda com medidas", icon: "ⓘ" },
   { to: "/configuracoes", label: "Configurações", icon: "⚙", moduleKey: "settings" },
   { to: "/banco-de-dados", label: "Banco de dados", icon: "⛁", adminOnly: true },
   { to: "/logs", label: "Logs", icon: "▧", adminOnly: true },
