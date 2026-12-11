@@ -1,7 +1,9 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BrandFull, BrandMark } from "../components/BrandMark";
+import { BrandHero } from "../components/InteractiveLogo";
+import { BrandMark } from "../components/BrandMark";
 import { Modal } from "../components/Modal";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { AuthService } from "../services/AuthService";
 import { useAuth } from "../hooks/useAuth";
 
@@ -53,27 +55,28 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0B0C0E] flex items-center justify-center px-4 py-8 relative overflow-hidden">
-      <div className="absolute -top-24 -right-24 opacity-[0.07] pointer-events-none select-none">
-        <BrandMark height={420} />
+    <div className="min-h-screen flex items-center justify-center px-4 py-10 relative overflow-hidden">
+      {/* Fundo: grade de pontinhos que some nas bordas + "R" gigante bem apagado */}
+      <div className="dots-bg absolute inset-0 pointer-events-none" />
+      <div className="absolute -bottom-40 -left-32 opacity-[0.05] pointer-events-none select-none">
+        <BrandMark height={560} />
       </div>
-      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.06),transparent_60%)]" />
 
-      <div className="relative w-full max-w-sm">
-        <div className="flex flex-col items-center mb-8">
-          <BrandFull width={260} />
-          <p className="text-xs uppercase tracking-[0.25em] text-neutral-400 mt-4">Sistema de Locação</p>
+      <div className="absolute top-4 right-4 z-10">
+        <ThemeToggle />
+      </div>
+
+      <div className="relative w-full max-w-sm page-enter">
+        {/* A logo é prata sobre preto: fica numa "placa" escura que combina com os dois temas. */}
+        <div className="logo-plate rounded-3xl px-6 py-9 flex flex-col items-center">
+          <BrandHero width={240} />
+          <p className="text-[11px] uppercase tracking-[0.3em] text-neutral-400 mt-5">Sistema de Locação</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="card p-7 space-y-4">
+        <form onSubmit={handleSubmit} className="card p-7 space-y-4 mt-5">
           <div>
             <label>Usuário</label>
-            <input
-              autoFocus
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-            />
+            <input autoFocus value={username} onChange={(e) => setUsername(e.target.value)} required />
           </div>
           <div>
             <label>Senha</label>
@@ -87,18 +90,16 @@ export default function Login() {
           </div>
 
           {error && (
-            <div className="text-sm text-danger bg-danger/10 border border-danger/30 rounded-lg px-3 py-2">
-              {error}
-            </div>
+            <div className="text-sm text-danger bg-danger/10 border border-danger/30 rounded-lg px-3 py-2">{error}</div>
           )}
 
-          <button type="submit" className="btn-primary w-full" disabled={loading}>
+          <button type="submit" className="btn-primary w-full !py-2.5" disabled={loading}>
             {loading ? "Entrando..." : "Entrar"}
           </button>
 
           <button
             type="button"
-            className="text-xs text-mist-500 hover:text-diamond w-full text-center"
+            className="text-xs text-mist-500 hover:text-mist-100 w-full text-center transition-colors"
             onClick={() => {
               setResetUsername(username);
               setResetMsg(null);
@@ -110,7 +111,7 @@ export default function Login() {
           </button>
         </form>
 
-        <p className="text-center text-xs text-neutral-500 mt-6">
+        <p className="text-center text-xs text-mist-500 mt-6">
           Acesso restrito. Após 5 tentativas incorretas, o login será bloqueado temporariamente.
         </p>
       </div>

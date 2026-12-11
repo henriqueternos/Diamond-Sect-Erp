@@ -217,7 +217,7 @@ export function DateField({
               const title = [blocked ? blockedReason(ymd) : "", h ? holidayLabel(h) : "", ...(marks || [])].filter(Boolean).join(" · ");
               let cls = "relative h-9 w-full rounded-lg text-sm flex items-center justify-center transition-colors ";
               if (blocked) cls += "text-mist-700/60 line-through cursor-not-allowed";
-              else if (selected) cls += "bg-diamond text-white font-semibold";
+              else if (selected) cls += "bg-diamond text-on-diamond font-semibold";
               else if (h) cls += "text-warn font-semibold bg-warn/10 hover:bg-warn/20";
               else cls += "text-mist-100 hover:bg-silver-dim/40";
               if (isToday && !selected) cls += " ring-1 ring-diamond/60";

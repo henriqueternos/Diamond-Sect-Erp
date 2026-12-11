@@ -67,7 +67,7 @@ export function RangeCalendar({ start, end, counts, onChange }: Props) {
           const inRange = start && end && day > start && day < end;
           const n = counts?.get(day) || 0;
           const cls = isEdge
-            ? "bg-diamond text-white border-diamond"
+            ? "bg-diamond text-on-diamond border-diamond"
             : inRange
             ? "bg-diamond/15 text-mist-100 border-transparent"
             : "bg-ink-800 text-mist-100 border-ink-600 hover:border-silver";
@@ -82,7 +82,7 @@ export function RangeCalendar({ start, end, counts, onChange }: Props) {
               {Number(day.slice(8, 10))}
               {n > 0 && (
                 <span
-                  className={`absolute bottom-0.5 right-1 text-[10px] font-bold leading-none ${isEdge ? "text-white" : "text-diamond"}`}
+                  className={`absolute bottom-0.5 right-1 text-[10px] font-bold leading-none ${isEdge ? "text-on-diamond" : "text-diamond"}`}
                 >
                   {n}
                 </span>

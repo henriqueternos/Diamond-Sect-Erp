@@ -11,6 +11,9 @@ import { DashboardStagePanel } from "../../components/DashboardStagePanel";
 import { useAuth } from "../../hooks/useAuth";
 import { isToday, todayYMD, toYMD } from "../../utils/dates";
 import { orderNetTotal } from "../../utils/orderTotals";
+import { StatCard } from "../../components/StatCard";
+import { PageHeader } from "../../components/PageHeader";
+import { Icon } from "../../components/Icon";
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -123,14 +126,11 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="font-display text-2xl sm:text-3xl text-mist-100">Painel geral</h1>
-        <p className="text-sm text-mist-500">Visão geral da operação, atualizada em tempo real.</p>
-      </div>
+      <PageHeader icon="dashboard" title="Painel geral" subtitle="Visão geral da operação, atualizada em tempo real." />
 
       {isManagerOrAdmin && (
         <div className="flex flex-wrap items-end gap-3">
-          <div className="flex gap-1.5">
+          <div className="seg">
             {([
               ["hoje", "Hoje"],
               ["semana", "Semana"],
@@ -141,11 +141,7 @@ export default function Dashboard() {
                 key={value}
                 type="button"
                 onClick={() => setPeriod(value)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                  period === value
-                    ? "bg-diamond/10 text-diamond border-diamond/30"
-                    : "text-mist-500 border-ink-600 hover:text-mist-100 hover:bg-ink-700"
-                }`}
+                className={`seg-item ${period === value ? "seg-item-active" : ""}`}
               >
                 {label}
               </button>
@@ -166,35 +162,47 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {isManagerOrAdmin && (
           <>
-            <div className="card p-5">
-              <p className="text-xs uppercase tracking-wide text-mist-500 mb-1">Valor recebido</p>
-              <p className="text-2xl font-display text-success">
-                {receivedTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-              </p>
-            </div>
-            <div className="card p-5">
-              <p className="text-xs uppercase tracking-wide text-mist-500 mb-1">Valor em aberto</p>
-              <p className="text-2xl font-display text-warn">
-                {openBalance.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-              </p>
-            </div>
+            <StatCard
+              size="lg"
+              tone="success"
+              icon="trendUp"
+              label="Valor recebido"
+              hint="No período escolhido"
+              value={receivedTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+            />
+            <StatCard
+              size="lg"
+              tone="warn"
+              icon="receipt"
+              label="Valor em aberto"
+              hint="Dos pedidos feitos no período"
+              value={openBalance.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+            />
           </>
         )}
-        <div className="card p-5 cursor-pointer hover:border-diamond/40" onClick={() => navigate("/caixa")}>
-          <p className="text-xs uppercase tracking-wide text-mist-500 mb-1">{cashCardLabel}</p>
-          <p className="text-2xl font-display text-diamond">
-            {cashCardBalance !== null ? cashCardBalance.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—"}
-          </p>
-        </div>
-        <div className="card p-5">
-          <p className="text-xs uppercase tracking-wide text-mist-500 mb-1">Base cadastrada</p>
-          <p className="text-2xl font-display text-mist-100">
-            {clients.length} clientes · {products.length} produtos
-          </p>
-        </div>
+        <StatCard
+          size="lg"
+          tone="steel"
+          icon="cash"
+          label={cashCardLabel}
+          hint="Clique para abrir o caixa"
+          value={cashCardBalance !== null ? cashCardBalance.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—"}
+          onClick={() => navigate("/caixa")}
+        />
+        <StatCard
+          size="lg"
+          icon="users"
+          label="Base cadastrada"
+          hint={`${products.length} produto${products.length === 1 ? "" : "s"} no estoque`}
+          value={
+            <>
+              {clients.length} <span className="text-base font-semibold text-mist-500">cliente{clients.length === 1 ? "" : "s"}</span>
+            </>
+          }
+        />
       </div>
 
       <div>

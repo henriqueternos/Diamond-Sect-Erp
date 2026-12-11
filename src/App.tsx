@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { HashRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
+import { ThemeProvider } from "./contexts/ThemeContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { MainLayout } from "./layouts/MainLayout";
 import Login from "./pages/Login";
@@ -36,6 +37,7 @@ export default function App() {
   }, []);
 
   return (
+    <ThemeProvider>
     <AuthProvider>
       {/* HashRouter evita configuração extra de servidor no GitHub Pages */}
       <HashRouter>
@@ -146,5 +148,6 @@ export default function App() {
         </Routes>
       </HashRouter>
     </AuthProvider>
+    </ThemeProvider>
   );
 }

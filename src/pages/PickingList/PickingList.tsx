@@ -451,14 +451,14 @@ export default function PickingList() {
         <div className="inline-flex rounded-lg overflow-hidden border border-silver-soft">
           <button
             type="button"
-            className={`px-4 py-2 text-sm font-semibold ${view === "cartoes" ? "bg-diamond text-white" : "bg-ink-800 text-mist-100"}`}
+            className={`px-4 py-2 text-sm font-semibold ${view === "cartoes" ? "bg-diamond text-on-diamond" : "bg-ink-800 text-mist-100"}`}
             onClick={() => setView("cartoes")}
           >
             Cartões por pedido
           </button>
           <button
             type="button"
-            className={`px-4 py-2 text-sm font-semibold ${view === "tabela" ? "bg-diamond text-white" : "bg-ink-800 text-mist-100"}`}
+            className={`px-4 py-2 text-sm font-semibold ${view === "tabela" ? "bg-diamond text-on-diamond" : "bg-ink-800 text-mist-100"}`}
             onClick={() => setView("tabela")}
           >
             Tabela

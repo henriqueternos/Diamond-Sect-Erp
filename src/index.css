@@ -2,6 +2,105 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   TEMAS
+   Cada cor é guardada como três números (R G B) para o Tailwind conseguir
+   aplicar transparência (bg-diamond/10 etc.). O tema claro é o padrão; a
+   classe "dark" no <html> troca tudo de uma vez.
+   ========================================================================== */
+:root {
+  color-scheme: light;
+
+  --c-ink-900: 243 245 249; /* fundo da página */
+  --c-ink-800: 255 255 255; /* cartões e menu */
+  --c-ink-700: 241 243 248; /* campos e hover */
+  --c-ink-600: 227 230 238; /* bordas */
+  --c-ink-500: 200 206 218; /* bordas fortes */
+
+  --c-mist-100: 20 24 33; /* texto principal */
+  --c-mist-300: 61 67 84;
+  --c-mist-500: 100 107 124;
+  --c-mist-700: 154 160 173;
+
+  --c-diamond: 42 47 55;
+  --c-diamond-soft: 74 81 93;
+  --c-diamond-dim: 201 205 212;
+  --c-on-diamond: 255 255 255;
+
+  --c-silver: 140 146 156;
+  --c-silver-soft: 185 190 198;
+  --c-silver-dim: 232 234 238;
+
+  --c-steel: 47 111 163;
+  --c-steel-soft: 78 143 196;
+  --c-steel-dim: 191 216 236;
+
+  --c-champagne: 154 107 47;
+  --c-champagne-soft: 185 138 78;
+  --c-champagne-dim: 235 220 195;
+
+  --c-danger: 209 67 91;
+  --c-success: 30 154 90;
+  --c-warn: 195 130 26;
+
+  --grad-primary: linear-gradient(180deg, rgb(var(--c-diamond-soft)) 0%, rgb(var(--c-diamond)) 100%);
+  --btn-hover-filter: brightness(1.14);
+
+  --bg-glow-a: rgb(47 111 163 / 0.09);
+  --bg-glow-b: rgb(140 146 156 / 0.14);
+
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 6px 18px -6px rgb(16 24 40 / 0.08);
+  --shadow-pop: 0 2px 4px rgb(16 24 40 / 0.05), 0 16px 32px -10px rgb(16 24 40 / 0.18);
+}
+
+html.dark {
+  color-scheme: dark;
+
+  --c-ink-900: 11 13 18;
+  --c-ink-800: 20 23 31;
+  --c-ink-700: 28 32 42;
+  --c-ink-600: 42 47 60;
+  --c-ink-500: 62 69 86;
+
+  --c-mist-100: 238 240 246;
+  --c-mist-300: 197 202 214;
+  --c-mist-500: 149 157 174;
+  --c-mist-700: 98 106 124;
+
+  --c-diamond: 226 231 240;
+  --c-diamond-soft: 196 204 218;
+  --c-diamond-dim: 62 69 86;
+  --c-on-diamond: 14 17 23;
+
+  --c-silver: 140 148 164;
+  --c-silver-soft: 82 90 108;
+  --c-silver-dim: 38 43 56;
+
+  --c-steel: 96 165 224;
+  --c-steel-soft: 140 190 238;
+  --c-steel-dim: 36 62 92;
+
+  --c-champagne: 222 170 98;
+  --c-champagne-soft: 232 195 140;
+  --c-champagne-dim: 74 58 34;
+
+  --c-danger: 242 100 124;
+  --c-success: 62 201 134;
+  --c-warn: 236 168 56;
+
+  --grad-primary: linear-gradient(180deg, rgb(var(--c-diamond)) 0%, rgb(var(--c-diamond-soft)) 100%);
+  --btn-hover-filter: brightness(0.92);
+
+  --bg-glow-a: rgb(96 165 224 / 0.11);
+  --bg-glow-b: rgb(120 100 220 / 0.07);
+
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 10px 28px -12px rgb(0 0 0 / 0.65);
+  --shadow-pop: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 20px 40px -14px rgb(0 0 0 / 0.8);
+}
+
+/* ==========================================================================
+   BASE
+   ========================================================================== */
 * {
   box-sizing: border-box;
 }
@@ -13,44 +112,71 @@ body,
 }
 
 body {
-  @apply bg-ink-900 text-mist-100 font-body antialiased;
+  @apply text-mist-100 font-body antialiased;
   -webkit-font-smoothing: antialiased;
   line-height: 1.55;
+  background-color: rgb(var(--c-ink-900));
+  background-image: radial-gradient(1100px 520px at 88% -8%, var(--bg-glow-a), transparent 62%),
+    radial-gradient(900px 520px at -8% 108%, var(--bg-glow-b), transparent 58%);
+  background-attachment: fixed;
+}
+
+::selection {
+  background: rgb(var(--c-steel) / 0.28);
 }
 
 /* Números (valores em R$, contadores) usam a variante tabular/alinhada, para
    ficarem retinhos em vez de com larguras desiguais entre um algarismo e
    outro. */
 .font-display {
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.01em;
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #C7CCD6;
+  background: rgb(var(--c-ink-500));
   border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--c-mist-700));
+  background-clip: content-box;
+}
+
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid rgb(var(--c-steel) / 0.7);
+  outline-offset: 2px;
 }
 
 .focus-ring {
-  @apply outline-none ring-2 ring-diamond/60 ring-offset-2 ring-offset-ink-900;
+  @apply outline-none ring-2 ring-steel/60 ring-offset-2 ring-offset-ink-900;
 }
 
 input,
 select,
 textarea {
-  @apply bg-ink-700 border border-ink-500 text-mist-100 placeholder-mist-700 rounded-lg px-3 py-2 text-sm w-full min-w-0 transition-colors;
+  @apply bg-ink-700 border border-ink-600 text-mist-100 placeholder-mist-700 rounded-xl px-3 py-2 text-sm w-full min-w-0 transition-all;
+}
+input:hover,
+select:hover,
+textarea:hover {
+  @apply border-ink-500;
 }
 input:focus,
 select:focus,
 textarea:focus {
-  @apply outline-none border-diamond/70 ring-1 ring-diamond/40;
+  @apply outline-none border-steel/70 ring-4 ring-steel/15 bg-ink-800;
 }
 
 /* Evita que rótulos/valores longos dentro de uma célula de grid forcem a
@@ -64,49 +190,292 @@ label {
   @apply text-xs uppercase tracking-wider text-mist-300 font-bold mb-1 block;
 }
 
-h1, h2, h3 {
+h1,
+h2,
+h3 {
   @apply break-words;
 }
 
+/* ==========================================================================
+   COMPONENTES
+   ========================================================================== */
 .btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all border disabled:opacity-40 disabled:cursor-not-allowed;
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-150 border disabled:opacity-40 disabled:cursor-not-allowed;
 }
-/* Todos os botões levam um contorno fino prateado. */
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
 .btn-primary {
-  @apply btn bg-diamond text-white hover:bg-diamond-soft border-silver-soft shadow-sm shadow-diamond/20;
+  @apply btn text-on-diamond border-silver-soft/50;
+  background-color: rgb(var(--c-diamond));
+  background-image: var(--grad-primary);
+  box-shadow: 0 6px 16px -6px rgb(var(--c-diamond) / 0.55);
+}
+.btn-primary:hover:not(:disabled) {
+  filter: var(--btn-hover-filter);
+  box-shadow: 0 10px 22px -8px rgb(var(--c-diamond) / 0.6);
 }
 .btn-secondary {
-  @apply btn bg-ink-800 text-mist-100 hover:bg-silver-dim/40 border-silver-soft;
+  @apply btn bg-ink-800 text-mist-100 hover:bg-ink-700 border-ink-500 hover:border-silver;
 }
 .btn-danger {
-  @apply btn bg-danger text-white hover:opacity-90 border-silver-soft;
+  @apply btn bg-danger text-white hover:opacity-90 border-transparent;
+  box-shadow: 0 6px 16px -6px rgb(var(--c-danger) / 0.6);
 }
 .btn-ghost {
-  @apply btn bg-transparent text-mist-500 hover:text-mist-100 hover:bg-silver-dim/30 border-silver-soft/60 hover:border-silver;
+  @apply btn bg-transparent text-mist-500 hover:text-mist-100 hover:bg-ink-700 border-ink-600 hover:border-ink-500;
 }
 
-/* Ícones em medalhão com contorno prateado fino. */
+/* Ícones em medalhão com contorno fino. */
 .icon-chip {
-  @apply inline-flex items-center justify-center w-7 h-7 rounded-full border border-silver-soft/80 bg-ink-800 text-sm leading-none shrink-0 transition-colors;
+  @apply inline-flex items-center justify-center w-8 h-8 rounded-lg text-sm leading-none shrink-0 transition-colors;
 }
 
 .card {
-  @apply bg-ink-800 border border-ink-600 rounded-2xl shadow-sm shadow-ink-500/10;
+  @apply bg-ink-800 border border-ink-600 rounded-2xl shadow-card transition-all duration-200;
+}
+/* Cartão clicável: sobe um pouquinho ao passar o mouse. */
+.card.cursor-pointer:hover,
+.card[role="button"]:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-pop);
+  border-color: rgb(var(--c-steel) / 0.45);
 }
 
 .table-shell {
   @apply w-full text-sm border-collapse;
 }
 .table-shell thead th {
-  @apply text-left text-xs uppercase tracking-wider text-mist-300 font-bold px-4 py-3 border-b border-ink-600;
+  @apply text-left text-[11px] uppercase tracking-wider text-mist-500 font-bold px-4 py-3 border-b border-ink-600 bg-ink-700/40;
 }
 .table-shell tbody td {
-  @apply px-4 py-3 border-b border-ink-700/60;
+  @apply px-4 py-3 border-b border-ink-600/60;
+}
+.table-shell tbody tr {
+  @apply transition-colors;
 }
 .table-shell tbody tr:hover {
-  @apply bg-ink-700/50;
+  @apply bg-ink-700/60;
 }
 
 .badge {
   @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold;
+}
+
+/* Seletor em pílula (Hoje / Semana / Mês...). */
+.seg {
+  @apply inline-flex gap-1 p-1 rounded-xl bg-ink-700 border border-ink-600;
+}
+.seg-item {
+  @apply px-3.5 py-1.5 rounded-lg text-xs font-semibold text-mist-500 transition-all hover:text-mist-100;
+}
+.seg-item-active {
+  @apply bg-ink-800 text-mist-100 shadow-card;
+}
+
+/* Cartão de indicador (KPI): fio colorido no topo conforme o "tom". */
+.stat-card {
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, rgb(var(--tone)), rgb(var(--tone) / 0.15));
+  opacity: 0.9;
+}
+
+/* Menu lateral. */
+.nav-link {
+  position: relative;
+  @apply flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm font-medium transition-all text-mist-500 hover:text-mist-100 hover:bg-ink-700;
+}
+.nav-link .icon-chip {
+  @apply bg-ink-700 text-mist-500;
+}
+.nav-link:hover .icon-chip {
+  @apply text-mist-100;
+}
+.nav-link-active {
+  @apply text-mist-100 bg-steel/10;
+}
+.nav-link-active::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 22%;
+  bottom: 22%;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: rgb(var(--c-steel));
+}
+.nav-link-active .icon-chip {
+  @apply bg-steel text-white;
+  box-shadow: 0 6px 14px -6px rgb(var(--c-steel) / 0.8);
+}
+
+/* Faixa escura de marca: o logotipo é prata sobre preto, então essa área
+   continua escura nos dois temas. */
+.brand-strip {
+  background: linear-gradient(135deg, #0b0c0e 0%, #171a21 55%, #0b0c0e 100%);
+  border-bottom: 1px solid #23262b;
+}
+.logo-plate {
+  background: radial-gradient(120% 140% at 50% 0%, #1b1f28 0%, #0b0c0e 60%);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  box-shadow: 0 24px 50px -22px rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.07);
+}
+.dots-bg {
+  background-image: radial-gradient(rgb(var(--c-ink-500) / 0.55) 1px, transparent 1px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 20%, transparent 72%);
+  mask-image: radial-gradient(ellipse at center, #000 20%, transparent 72%);
+}
+
+/* ==========================================================================
+   ANIMAÇÕES
+   ========================================================================== */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pageIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.page-enter {
+  animation: pageIn 0.38s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+/* Durante a troca claro/escuro, as cores "escorregam" em vez de piscar. */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease, fill 0.35s ease,
+    stroke 0.35s ease, box-shadow 0.35s ease !important;
+}
+
+/* ==========================================================================
+   LOGO INTERATIVA (clique)
+   ========================================================================== */
+.logo-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.logo-btn img {
+  transition: filter 0.3s ease;
+}
+.logo-btn:hover img {
+  filter: drop-shadow(0 0 10px rgb(159 208 255 / 0.5));
+}
+.logo-tilt {
+  transition: transform 0.25s ease-out;
+  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+}
+
+/* Reflexo que atravessa a logo — só aparece onde há logo (máscara). */
+.logo-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  background: linear-gradient(105deg, transparent 36%, rgb(255 255 255 / 0.95) 50%, transparent 64%);
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  animation: logoShine 0.9s ease-out both;
+}
+@keyframes logoShine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+
+.logo-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 9999px;
+  border: 2px solid rgb(159 208 255 / 0.85);
+  pointer-events: none;
+  opacity: 0;
+  animation: logoRing 0.85s ease-out forwards;
+}
+@keyframes logoRing {
+  from {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(var(--ring-scale, 7));
+    opacity: 0;
+  }
+}
+
+.logo-sparkle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--s, 12px);
+  height: var(--s, 12px);
+  margin: calc(var(--s, 12px) / -2) 0 0 calc(var(--s, 12px) / -2);
+  pointer-events: none;
+  opacity: 0;
+  animation: sparkleFly var(--dur, 0.85s) cubic-bezier(0.15, 0.7, 0.3, 1) var(--delay, 0s) forwards;
+}
+@keyframes sparkleFly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0) rotate(0deg);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--rot, 180deg));
+  }
+}
+
+/* Quem prefere menos movimento no sistema não vê giros nem faíscas. */
+@media (prefers-reduced-motion: reduce) {
+  .logo-shine,
+  .logo-ring,
+  .logo-sparkle,
+  .page-enter {
+    animation: none !important;
+  }
+  .logo-tilt {
+    transform: none !important;
+  }
 }

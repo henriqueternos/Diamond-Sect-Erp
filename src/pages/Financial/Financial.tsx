@@ -1,17 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { OrderService } from "../../services/OrderService";
 import { PaymentService } from "../../services/PaymentService";
 import { ClientService } from "../../services/ClientService";
@@ -19,6 +7,10 @@ import { Client, Order, ORDER_STATUS_LABELS, Payment, PAYMENT_METHOD_LABELS } fr
 import { dateBR, todayYMD, toYMD } from "../../utils/dates";
 import { orderNetTotal } from "../../utils/orderTotals";
 import { DrillDown, DrillDownModal, DrillRow } from "../../components/DrillDownModal";
+import { StatCard } from "../../components/StatCard";
+import { PageHeader } from "../../components/PageHeader";
+import { moneyBR } from "../../components/ChartKit";
+import { MethodsChart, OrdersOverview, RevenueChart, Segment } from "./FinancialCharts";
 
 function money(v: number) {
   return (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -33,26 +25,28 @@ function startOfWeek(d: Date) {
   return c;
 }
 
-function ClickCard({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      className="card p-4 cursor-pointer hover:border-diamond/40"
-      onClick={onClick}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onClick();
-        }
-      }}
-    >
-      {children}
-    </div>
-  );
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-mist-500">{children}</h2>;
 }
 
-const CHART_COLORS = ["#2A2F37", "#2F6FA3", "#1E9A5A", "#C3821A", "#D1435B"];
+type RangePreset = "7d" | "30d" | "mes" | "ano";
+const PRESET_LABELS: [RangePreset, string][] = [
+  ["7d", "7 dias"],
+  ["30d", "30 dias"],
+  ["mes", "Este mês"],
+  ["ano", "Este ano"],
+];
+function presetRange(p: RangePreset): { start: string; end: string } {
+  const end = new Date();
+  const start = new Date();
+  if (p === "7d") start.setDate(end.getDate() - 6);
+  else if (p === "30d") start.setDate(end.getDate() - 29);
+  else if (p === "mes") start.setDate(1);
+  else {
+    start.setMonth(0, 1);
+  }
+  return { start: toYMD(start), end: toYMD(end) };
+}
 
 export default function Financial() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -170,25 +164,6 @@ export default function Financial() {
   });
   const topRented = [...productAgg.values()].sort((a, b) => b.rented - a.rented).filter((p) => p.rented > 0)[0];
   const topSold = [...productAgg.values()].sort((a, b) => b.sold - a.sold).filter((p) => p.sold > 0)[0];
-
-  /** ---- Dados dos gráficos ---- */
-  const dailyRevenue = useMemo(() => {
-    const map = new Map<string, number>();
-    filteredPayments.forEach((p) => map.set(p.date, (map.get(p.date) || 0) + p.amount));
-    return [...map.entries()]
-      .sort((a, b) => (a[0] > b[0] ? 1 : -1))
-      .map(([date, value]) => ({ date: date.slice(5).split("-").reverse().join("/"), ymd: date, value }));
-  }, [filteredPayments]);
-
-  const paymentMethodData = useMemo(() => {
-    const map = new Map<string, number>();
-    filteredPayments.forEach((p) => map.set(p.method, (map.get(p.method) || 0) + p.amount));
-    return [...map.entries()].map(([method, value]) => ({
-      name: PAYMENT_METHOD_LABELS[method as keyof typeof PAYMENT_METHOD_LABELS] || method,
-      method,
-      value,
-    }));
-  }, [filteredPayments]);
 
   /** ---- Detalhes: de onde veio cada valor (com atalho para a página original) ---- */
   function clientShortcut(name: string, cpf?: string) {
@@ -333,55 +308,126 @@ export default function Financial() {
     });
   }
 
+  function openRevenueBucket(sel: { key: string; fullLabel: string; granularity: "day" | "month" }) {
+    const list = filteredPayments.filter((p) => (sel.granularity === "day" ? p.date === sel.key : p.date.startsWith(sel.key)));
+    openPaymentsDrill(`Recebido em ${sel.granularity === "day" ? dateBR(sel.key) : sel.fullLabel}`, list);
+  }
+  function openMethodDrill(method: string) {
+    openPaymentsDrill(
+      `Recebido em ${PAYMENT_METHOD_LABELS[method as keyof typeof PAYMENT_METHOD_LABELS] || method}`,
+      filteredPayments.filter((p) => p.method === method),
+      "no período selecionado"
+    );
+  }
+
+  const paymentSegments: Segment[] = [
+    {
+      key: "pagos",
+      label: "Pagos",
+      count: paidOrders.length,
+      cssVar: "--c-success",
+      onClick: () => openOrdersDrill("Pedidos pagos", paidOrders, (o) => orderNetTotal(o), paidExtra),
+    },
+    {
+      key: "parciais",
+      label: "Parcialmente pagos",
+      count: partialOrders.length,
+      cssVar: "--c-warn",
+      onClick: () => openOrdersDrill("Parcialmente pagos", partialOrders, (o) => o.openValue, paidExtra, "valor = ainda em aberto"),
+    },
+    {
+      key: "abertos",
+      label: "Sem pagamento",
+      count: openOrders.length,
+      cssVar: "--c-danger",
+      onClick: () => openOrdersDrill("Em aberto (sem nenhum pagamento)", openOrders, (o) => o.openValue, paidExtra, "valor = ainda em aberto"),
+    },
+  ];
+  const typeSegments: Segment[] = [
+    {
+      key: "locacao",
+      label: "Locações",
+      count: rentalCount,
+      cssVar: "--c-steel",
+      onClick: () =>
+        openOrdersDrill("Locações", filteredOrders.filter((o) => o.type === "locacao"), (o) => orderNetTotal(o), paidExtra),
+    },
+    {
+      key: "venda",
+      label: "Vendas",
+      count: saleCount,
+      cssVar: "--c-champagne",
+      onClick: () =>
+        openOrdersDrill("Vendas", filteredOrders.filter((o) => o.type === "venda"), (o) => orderNetTotal(o), paidExtra),
+    },
+  ];
+
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="font-display text-2xl sm:text-3xl text-mist-100">Financeiro</h1>
-        <p className="text-sm text-mist-500">Dados reais de pedidos e pagamentos, em tempo real.</p>
-        <p className="text-[11px] text-mist-500 mt-1">
+      <div className="space-y-2">
+        <PageHeader icon="coins" title="Financeiro" subtitle="Dados reais de pedidos e pagamentos, em tempo real." />
+        <p className="text-[11px] text-mist-500">
           Clique em qualquer valor para ver de onde ele veio, com atalho direto para o pedido ou cliente.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { label: "Receita hoje", value: revenueToday, list: livePayments.filter((p) => p.date === todayStr) },
-          { label: "Receita da semana", value: revenueWeek, list: livePayments.filter((p) => toDate(p.date) >= weekStart) },
-          { label: "Receita do mês", value: revenueMonth, list: livePayments.filter((p) => toDate(p.date) >= monthStart) },
-          { label: "Receita do ano", value: revenueYear, list: livePayments.filter((p) => toDate(p.date) >= yearStart) },
-        ].map((c) => (
-          <ClickCard key={c.label} onClick={() => openPaymentsDrill(c.label, c.list)}>
-            <p className="text-xs text-mist-500">{c.label}</p>
-            <p className="text-xl font-display text-diamond">{money(c.value)}</p>
-          </ClickCard>
-        ))}
-      </div>
+      <section>
+        <SectionLabel>Receita recebida (pagamentos que já entraram)</SectionLabel>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            { label: "Hoje", value: revenueToday, list: livePayments.filter((p) => p.date === todayStr), full: "Receita hoje" },
+            { label: "Esta semana", value: revenueWeek, list: livePayments.filter((p) => toDate(p.date) >= weekStart), full: "Receita da semana" },
+            { label: "Este mês", value: revenueMonth, list: livePayments.filter((p) => toDate(p.date) >= monthStart), full: "Receita do mês" },
+            { label: "Este ano", value: revenueYear, list: livePayments.filter((p) => toDate(p.date) >= yearStart), full: "Receita do ano" },
+          ].map((c) => (
+            <StatCard
+              key={c.label}
+              label={c.label}
+              value={money(c.value)}
+              tone="steel"
+              icon="trendUp"
+              onClick={() => openPaymentsDrill(c.full, c.list)}
+            />
+          ))}
+        </div>
+      </section>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <ClickCard onClick={() => openPaymentsDrill("Valor recebido (total)", livePayments)}>
-          <p className="text-xs text-mist-500">Valor recebido (total)</p>
-          <p className="text-2xl font-display text-success">{money(totalReceived)}</p>
-        </ClickCard>
-        <ClickCard
-          onClick={() =>
-            openOrdersDrill(
-              "Contas a receber (total em aberto)",
-              activeOrders.filter((o) => o.openValue > 0),
-              (o) => o.openValue,
-              paidExtra
-            )
-          }
-        >
-          <p className="text-xs text-mist-500">Contas a receber (total em aberto)</p>
-          <p className="text-2xl font-display text-warn">{money(totalOpen)}</p>
-        </ClickCard>
-      </div>
+      <section>
+        <SectionLabel>Situação geral</SectionLabel>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <StatCard
+            size="lg"
+            tone="success"
+            icon="cash"
+            label="Valor recebido (total)"
+            hint="Tudo que já foi pago, somando todos os pedidos ativos"
+            value={money(totalReceived)}
+            onClick={() => openPaymentsDrill("Valor recebido (total)", livePayments)}
+          />
+          <StatCard
+            size="lg"
+            tone="warn"
+            icon="receipt"
+            label="Contas a receber (total em aberto)"
+            hint="O que ainda falta os clientes pagarem"
+            value={money(totalOpen)}
+            onClick={() =>
+              openOrdersDrill(
+                "Contas a receber (total em aberto)",
+                activeOrders.filter((o) => o.openValue > 0),
+                (o) => o.openValue,
+                paidExtra
+              )
+            }
+          />
+        </div>
+      </section>
 
       {hasDivergence && (
         <div
           role="button"
           tabIndex={0}
-          className="card p-3 cursor-pointer border-warn"
+          className="card p-4 cursor-pointer !border-warn/60 !bg-warn/10"
           onClick={openDivergenceDrill}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
@@ -391,160 +437,157 @@ export default function Financial() {
           }}
         >
           <p className="text-sm text-warn font-display">⚠ Divergência entre pagamentos e pedidos</p>
-          <p className="text-xs text-mist-500">
+          <p className="text-xs text-mist-500 mt-1">
             Os pagamentos registrados somam {money(totalReceived)}, mas os pedidos ativos somam {money(totalPaidOnOrders)} de
             valor pago. Clique para ver exatamente onde está a diferença.
           </p>
         </div>
       )}
 
-      {/* Filtro de período */}
-      <div className="card p-4 flex flex-wrap items-end gap-4">
-        <div>
-          <label>De</label>
-          <input type="date" value={rangeStart} onChange={(e) => setRangeStart(e.target.value)} />
-        </div>
-        <div>
-          <label>Até</label>
-          <input type="date" value={rangeEnd} onChange={(e) => setRangeEnd(e.target.value)} />
-        </div>
-        <p className="text-xs text-mist-500 pb-2">{filteredOrders.length} pedido(s) no período selecionado</p>
-      </div>
+      <section className="space-y-5">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-mist-500">Análise por período</h2>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <ClickCard
-          onClick={() =>
-            openOrdersDrill(
-              "Ticket médio",
-              filteredOrders,
-              (o) => orderNetTotal(o),
-              typeExtra,
-              `média ${money(avgTicket)} (soma dos totais com desconto ÷ nº de pedidos)`
-            )
-          }
-        >
-          <p className="text-xs text-mist-500">Ticket médio</p>
-          <p className="text-xl font-display">{money(avgTicket)}</p>
-        </ClickCard>
-        <ClickCard onClick={() => openOrdersDrill("Locações / Vendas", filteredOrders, (o) => orderNetTotal(o), typeExtra)}>
-          <p className="text-xs text-mist-500">Locações / Vendas</p>
-          <p className="text-xl font-display">
-            {rentalCount} / {saleCount}
-          </p>
-        </ClickCard>
-        <ClickCard onClick={() => openPaymentsDrill("Recebido no período", filteredPayments, "por data do pagamento")}>
-          <p className="text-xs text-mist-500">Recebido no período</p>
-          <p className="text-xl font-display text-success">{money(receivedInRange)}</p>
-        </ClickCard>
-        <ClickCard
-          onClick={() =>
-            openOrdersDrill(
-              "Em aberto no período",
-              filteredOrders.filter((o) => o.openValue > 0),
-              (o) => o.openValue,
-              paidExtra,
-              "por data do pedido"
-            )
-          }
-        >
-          <p className="text-xs text-mist-500">Em aberto no período</p>
-          <p className="text-xl font-display text-warn">{money(openInRange)}</p>
-        </ClickCard>
-        <ClickCard onClick={() => openOrdersDrill("Pedidos pagos", paidOrders, (o) => orderNetTotal(o), paidExtra)}>
-          <p className="text-xs text-mist-500">Pedidos pagos</p>
-          <p className="text-xl font-display text-success">{paidOrders.length}</p>
-        </ClickCard>
-        <ClickCard onClick={() => openOrdersDrill("Parcialmente pagos", partialOrders, (o) => o.openValue, paidExtra, "valor = ainda em aberto")}>
-          <p className="text-xs text-mist-500">Parcialmente pagos</p>
-          <p className="text-xl font-display text-warn">{partialOrders.length}</p>
-        </ClickCard>
-        <ClickCard onClick={() => openOrdersDrill("Em aberto (sem nenhum pagamento)", openOrders, (o) => o.openValue, paidExtra, "valor = ainda em aberto")}>
-          <p className="text-xs text-mist-500">Em aberto</p>
-          <p className="text-xl font-display text-danger">{openOrders.length}</p>
-        </ClickCard>
-        <ClickCard onClick={openClientsDrill}>
-          <p className="text-xs text-mist-500">Clientes novos / recorrentes</p>
-          <p className="text-xl font-display">
-            {newClients} / {recurringClients}
-          </p>
-        </ClickCard>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <ClickCard onClick={() => openProductDrill("Produto mais alugado no período", topRented, "locacao")}>
-          <p className="text-xs text-mist-500">Produto mais alugado no período</p>
-          <p className="text-lg font-display text-diamond">
-            {topRented ? `${topRented.name} (${topRented.rented}x)` : "—"}
-          </p>
-        </ClickCard>
-        <ClickCard onClick={() => openProductDrill("Produto mais vendido no período", topSold, "venda")}>
-          <p className="text-xs text-mist-500">Produto mais vendido no período</p>
-          <p className="text-lg font-display text-champagne">{topSold ? `${topSold.name} (${topSold.sold}x)` : "—"}</p>
-        </ClickCard>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="card p-4">
-          <p className="text-sm font-display text-lg mb-1">Receita recebida por dia</p>
-          <p className="text-[11px] text-mist-500 mb-2">Clique em uma barra para ver os pagamentos do dia.</p>
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={dailyRevenue}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2E4EA" />
-              <XAxis dataKey="date" stroke="#9AA0AD" fontSize={11} />
-              <YAxis stroke="#9AA0AD" fontSize={11} />
-              <Tooltip
-                formatter={(v: number) => money(v)}
-                contentStyle={{ background: "#FFFFFF", border: "1px solid #E2E4EA", borderRadius: 8 }}
-              />
-              <Bar
-                dataKey="value"
-                fill="#2A2F37"
-                radius={[4, 4, 0, 0]}
-                style={{ cursor: "pointer" }}
-                onClick={(entry: any) => {
-                  const ymd = entry?.payload?.ymd ?? entry?.ymd;
-                  if (ymd) openPaymentsDrill(`Recebido em ${dateBR(ymd)}`, filteredPayments.filter((p) => p.date === ymd));
-                }}
-              />
-            </BarChart>
-          </ResponsiveContainer>
+        {/* Filtro de período */}
+        <div className="card p-4 flex flex-wrap items-end gap-x-5 gap-y-3">
+          <div className="seg">
+            {PRESET_LABELS.map(([key, label]) => {
+              const r = presetRange(key);
+              const active = r.start === rangeStart && r.end === rangeEnd;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  className={`seg-item ${active ? "seg-item-active" : ""}`}
+                  onClick={() => {
+                    setRangeStart(r.start);
+                    setRangeEnd(r.end);
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex items-end gap-3">
+            <div>
+              <label>De</label>
+              <input type="date" value={rangeStart} onChange={(e) => setRangeStart(e.target.value)} />
+            </div>
+            <div>
+              <label>Até</label>
+              <input type="date" value={rangeEnd} onChange={(e) => setRangeEnd(e.target.value)} />
+            </div>
+          </div>
+          <p className="text-xs text-mist-500 pb-2.5">{filteredOrders.length} pedido(s) no período selecionado</p>
         </div>
-        <div className="card p-4">
-          <p className="text-sm font-display text-lg mb-1">Recebido por forma de pagamento</p>
-          <p className="text-[11px] text-mist-500 mb-2">Clique em uma fatia para ver os pagamentos dessa forma.</p>
-          <ResponsiveContainer width="100%" height={220}>
-            <PieChart>
-              <Pie
-                data={paymentMethodData}
-                dataKey="value"
-                nameKey="name"
-                innerRadius={50}
-                outerRadius={80}
-                paddingAngle={2}
-                style={{ cursor: "pointer" }}
-                onClick={(entry: any) => {
-                  const method = entry?.method ?? entry?.payload?.method;
-                  if (method)
-                    openPaymentsDrill(
-                      `Recebido em ${PAYMENT_METHOD_LABELS[method as keyof typeof PAYMENT_METHOD_LABELS] || method}`,
-                      filteredPayments.filter((p) => p.method === method),
-                      "no período selecionado"
-                    );
-                }}
-              >
-                {paymentMethodData.map((_, idx) => (
-                  <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip
-                formatter={(v: number) => money(v)}
-                contentStyle={{ background: "#FFFFFF", border: "1px solid #E2E4EA", borderRadius: 8 }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
-          {paymentMethodData.length === 0 && <p className="text-center text-mist-500 text-sm">Sem pagamentos no período.</p>}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard
+            label="Ticket médio"
+            value={money(avgTicket)}
+            icon="coins"
+            hint="Média do valor de cada pedido"
+            onClick={() =>
+              openOrdersDrill(
+                "Ticket médio",
+                filteredOrders,
+                (o) => orderNetTotal(o),
+                typeExtra,
+                `média ${money(avgTicket)} (soma dos totais com desconto ÷ nº de pedidos)`
+              )
+            }
+          />
+          <StatCard
+            label="Locações / Vendas"
+            value={`${rentalCount} / ${saleCount}`}
+            icon="bag"
+            hint="Quantidade de cada tipo"
+            onClick={() => openOrdersDrill("Locações / Vendas", filteredOrders, (o) => orderNetTotal(o), typeExtra)}
+          />
+          <StatCard
+            label="Recebido no período"
+            value={money(receivedInRange)}
+            tone="success"
+            icon="trendUp"
+            hint="Por data do pagamento"
+            onClick={() => openPaymentsDrill("Recebido no período", filteredPayments, "por data do pagamento")}
+          />
+          <StatCard
+            label="Em aberto no período"
+            value={money(openInRange)}
+            tone="warn"
+            icon="receipt"
+            hint="Dos pedidos feitos no período"
+            onClick={() =>
+              openOrdersDrill(
+                "Em aberto no período",
+                filteredOrders.filter((o) => o.openValue > 0),
+                (o) => o.openValue,
+                paidExtra,
+                "por data do pedido"
+              )
+            }
+          />
+          <StatCard
+            label="Pedidos pagos"
+            value={paidOrders.length}
+            tone="success"
+            hint="Quitados por completo"
+            onClick={() => openOrdersDrill("Pedidos pagos", paidOrders, (o) => orderNetTotal(o), paidExtra)}
+          />
+          <StatCard
+            label="Parcialmente pagos"
+            value={partialOrders.length}
+            tone="warn"
+            hint="Pagaram só uma parte"
+            onClick={() => openOrdersDrill("Parcialmente pagos", partialOrders, (o) => o.openValue, paidExtra, "valor = ainda em aberto")}
+          />
+          <StatCard
+            label="Em aberto"
+            value={openOrders.length}
+            tone="danger"
+            hint="Sem nenhum pagamento"
+            onClick={() => openOrdersDrill("Em aberto (sem nenhum pagamento)", openOrders, (o) => o.openValue, paidExtra, "valor = ainda em aberto")}
+          />
+          <StatCard
+            label="Clientes novos / recorrentes"
+            value={`${newClients} / ${recurringClients}`}
+            icon="users"
+            hint="Novos e quem repetiu pedido"
+            onClick={openClientsDrill}
+          />
         </div>
-      </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <StatCard
+            label="Produto mais alugado no período"
+            tone="steel"
+            icon="package"
+            value={topRented ? `${topRented.name} (${topRented.rented}x)` : "—"}
+            onClick={topRented ? () => openProductDrill("Produto mais alugado no período", topRented, "locacao") : undefined}
+          />
+          <StatCard
+            label="Produto mais vendido no período"
+            tone="champagne"
+            icon="bag"
+            value={topSold ? `${topSold.name} (${topSold.sold}x)` : "—"}
+            onClick={topSold ? () => openProductDrill("Produto mais vendido no período", topSold, "venda") : undefined}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-5 gap-4">
+          <RevenueChart
+            className="xl:col-span-3"
+            payments={filteredPayments}
+            rangeStart={rangeStart}
+            rangeEnd={rangeEnd}
+            onSelect={openRevenueBucket}
+          />
+          <MethodsChart className="xl:col-span-2" payments={filteredPayments} onSelect={openMethodDrill} />
+        </div>
+
+        <OrdersOverview payment={paymentSegments} type={typeSegments} />
+      </section>
 
       <DrillDownModal drillDown={drillDown} onClose={() => setDrillDown(null)} />
     </div>
