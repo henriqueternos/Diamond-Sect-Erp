@@ -5,7 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>RIKVEN Sistemas | Sistema de Locação</title>
     <meta name="description" content="Sistema de gestão de locação e vendas RIKVEN Sistemas." />
-    <meta name="theme-color" content="#0B0C0E" />
+    <meta name="theme-color" content="#F3F5F9" />
+    <!-- Aplica o tema salvo (ou o do sistema) ANTES de a página aparecer,
+         para não piscar branco quando o modo escuro está ativo. -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("rikven-theme");
+          var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (dark) document.documentElement.classList.add("dark");
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", dark ? "#0B0D12" : "#F3F5F9");
+        } catch (e) {}
+      })();
+    </script>
     <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png" />
     <link rel="shortcut icon" href="./favicon.ico" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
@@ -15,8 +28,8 @@
       href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="./assets/index-Bf3fquep.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-ZgIilkdp.css">
+    <script type="module" crossorigin src="./assets/index-0vu0q1IG.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Djug9UO_.css">
   </head>
   <body>
     <div id="root"></div>
