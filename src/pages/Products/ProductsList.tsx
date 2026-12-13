@@ -5,6 +5,7 @@ import { OrderService } from "../../services/OrderService";
 import { StockSyncService } from "../../services/StockSyncService";
 import { Product, Order, CLIENT_CATEGORY_LABELS } from "../../types";
 import { effectiveItemComponents } from "../../utils/components";
+import { adjustedKeys, orderPieces } from "../../utils/adjustments";
 import { dateBR, todayYMD } from "../../utils/dates";
 import { Modal, ConfirmDialog } from "../../components/Modal";
 import { ImageUpload } from "../../components/ImageUpload";
@@ -116,6 +117,21 @@ export default function ProductsList() {
 
   useEffect(() => ProductService.subscribeAll(setProducts), []);
   useEffect(() => OrderService.subscribeAll(setOrders), []);
+
+  /** Números dos pedidos em que este produto já está ajustado, aguardando retirada. */
+  function readyOrders(p: Product): string[] {
+    const byId = new Map([[p.id, p]]);
+    return orders
+      .filter((o) => o.status === "pronto_retirada" || o.status === "ajuste_andamento")
+      .filter((o) => {
+        const items = o.items.filter((i) => i.productId === p.id);
+        if (items.length === 0) return false;
+        const pieces = orderPieces({ items }, byId);
+        const done = adjustedKeys(o, pieces);
+        return pieces.every((piece) => done.has(piece.key));
+      })
+      .map((o) => o.orderNumber);
+  }
 
   const filtered = useMemo(() => ProductService.search(products, term), [products, term]);
   const liveMoveProduct = useMemo(
@@ -554,6 +570,11 @@ export default function ProductsList() {
                 <td className="whitespace-nowrap">{p.saleValue > 0 ? brl(p.saleValue) : "—"}</td>
                 <td>
                   <ProductStatusBadge status={p.status} />
+                  {readyOrders(p).map((n) => (
+                    <div key={n} className="mt-1">
+                      <span className="badge bg-success/15 text-success whitespace-nowrap">Pronto para retirada · {n}</span>
+                    </div>
+                  ))}
                 </td>
                 <td className="flex gap-2 justify-end">
                   {can("products", "edit") && (

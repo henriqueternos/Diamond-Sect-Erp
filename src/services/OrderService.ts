@@ -1,6 +1,7 @@
 import {
   addDoc,
   collection,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -15,7 +16,7 @@ import {
 import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { db } from "../firebase/firebaseConfig";
 import { getSecondaryAuth, getSecondaryDb } from "../firebase/secondaryAuth";
-import { Order, OrderItem, OrderStatus, Product } from "../types";
+import { Order, OrderItem, OrderStatus, ORDER_STATUS_LABELS, Product } from "../types";
 import { LogService } from "./LogService";
 import { StockSyncService } from "./StockSyncService";
 import { effectiveItemComponents, componentsOverlap } from "../utils/components";
@@ -24,6 +25,7 @@ import { CustomerCreditService } from "./CustomerCreditService";
 import { AuthService } from "./AuthService";
 import { searchKey } from "../utils/text";
 import { firstDateError } from "../utils/orderDates";
+import { ADJUSTABLE_STATUSES, adjustedKeys, orderPieces } from "../utils/adjustments";
 
 const ordersCol = collection(db, "orders");
 const countersRef = doc(db, "companySettings", "counters");
@@ -37,6 +39,15 @@ const ACTIVE_STATUSES: OrderStatus[] = [
   "pronto_retirada",
   "retirado",
 ];
+
+export type BulkStageStatus = "pronto_retirada" | "retirado" | "devolvido";
+
+/** De quais status cada conclusão em lote pode partir (orçamento nunca entra). */
+export const BULK_STAGE_FROM: Record<BulkStageStatus, OrderStatus[]> = {
+  pronto_retirada: ["confirmado", "em_prova", "ajuste_andamento"],
+  retirado: ["confirmado", "em_prova", "ajuste_andamento", "pronto_retirada"],
+  devolvido: ["retirado"],
+};
 
 export interface ConflictInfo {
   productId: string;
@@ -271,6 +282,113 @@ export const OrderService = {
       ];
       await StockSyncService.recomputeForProducts(affectedProductIds);
     }
+  },
+
+  /** Marca/desmarca peças como ajustadas e atualiza o andamento do pedido:
+   * todas ajustadas = "Pronto para retirada"; parte delas = "Ajuste em andamento".
+   * Usa transação para duas pessoas marcando ao mesmo tempo não se sobrescreverem. */
+  async setPiecesAdjusted(
+    orderId: string,
+    keys: string[],
+    done: boolean,
+    productById: Map<string, Product>,
+    user: { id: string; name: string }
+  ) {
+    const ref = doc(db, "orders", orderId);
+    const result = await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) throw new Error("Pedido não encontrado.");
+      const order = { id: snap.id, ...(snap.data() as any) } as Order;
+      if (!ADJUSTABLE_STATUSES.includes(order.status)) {
+        throw new Error("Só dá para marcar ajuste em pedido confirmado e ainda não retirado.");
+      }
+      const pieces = orderPieces(order, productById);
+      const set = adjustedKeys(order, pieces);
+      keys.forEach((k) => (done ? set.add(k) : set.delete(k)));
+      const adjusted = pieces.filter((p) => set.has(p.key)).map((p) => p.key);
+      const before = order.statusBeforeAdjust || (order.status === "pronto_retirada" ? "confirmado" : order.status);
+      const status: OrderStatus =
+        adjusted.length === pieces.length ? "pronto_retirada" : adjusted.length > 0 ? "ajuste_andamento" : before;
+      tx.update(ref, { adjustedPieces: adjusted, statusBeforeAdjust: before, status, updatedAt: serverTimestamp() });
+      return { order, status, count: adjusted.length, total: pieces.length };
+    });
+
+    await LogService.record({
+      userId: user.id,
+      userName: user.name,
+      action: "ajuste_marcado",
+      module: "orders",
+      recordId: orderId,
+      details: `Pedido ${result.order.orderNumber}: ${result.count} de ${result.total} peça(s) ajustada(s)`,
+    });
+    if (result.status !== result.order.status) {
+      await StockSyncService.recomputeForProducts(result.order.items.map((i) => i.productId));
+    }
+  },
+
+  /** "Tudo OK" do painel geral: conclui a etapa de vários pedidos de uma vez.
+   * Sempre exige usuário e senha de administrador ou gerente. Orçamentos e
+   * pedidos que já mudaram de etapa nesse meio-tempo são ignorados. */
+  async completeStageWithApproval(
+    orderIds: string[],
+    target: BulkStageStatus,
+    approver: { username: string; password: string },
+    actingUser: { id: string; name: string }
+  ) {
+    const email = await AuthService.findEmailByUsername(approver.username);
+    if (!email) throw new Error("Usuário não encontrado.");
+
+    const secondaryAuth = getSecondaryAuth();
+    let credential;
+    try {
+      credential = await signInWithEmailAndPassword(secondaryAuth, email, approver.password);
+    } catch {
+      throw new Error("Usuário ou senha incorretos.");
+    }
+
+    let changed: Order[] = [];
+    try {
+      const secondaryDb = getSecondaryDb();
+      const profileSnap = await getDoc(doc(secondaryDb, "users", credential.user.uid));
+      const profile = profileSnap.exists() ? (profileSnap.data() as any) : null;
+      if (!profile || profile.active === false || (profile.role !== "admin" && profile.role !== "manager")) {
+        throw new Error("Esse usuário não tem permissão de administrador ou gerente.");
+      }
+
+      changed = await runTransaction(secondaryDb, async (tx) => {
+        const snaps = await Promise.all(orderIds.map((id) => tx.get(doc(secondaryDb, "orders", id))));
+        const eligible = snaps
+          .filter((s) => s.exists())
+          .map((s) => ({ id: s.id, ...(s.data() as any) } as Order))
+          .filter((o) => BULK_STAGE_FROM[target].includes(o.status));
+        eligible.forEach((o) =>
+          tx.update(doc(secondaryDb, "orders", o.id), {
+            status: target,
+            // Pronto para retirada em lote = todas as peças ajustadas.
+            ...(target === "pronto_retirada" ? { adjustedPieces: deleteField() } : {}),
+            updatedAt: serverTimestamp(),
+          })
+        );
+        return eligible;
+      });
+    } finally {
+      await signOut(secondaryAuth);
+    }
+
+    await Promise.all(
+      changed.map((o) =>
+        LogService.record({
+          userId: actingUser.id,
+          userName: actingUser.name,
+          action: "etapa_concluida_em_lote",
+          module: "orders",
+          recordId: o.id,
+          details: `Pedido ${o.orderNumber}: ${ORDER_STATUS_LABELS[target]} — aprovado por ${approver.username}`,
+        })
+      )
+    );
+    await StockSyncService.recomputeForProducts(changed.flatMap((o) => o.items.map((i) => i.productId)));
+    return changed.length;
   },
 
   /** Exclusão direta — usar apenas quando quem está chamando já tem certeza

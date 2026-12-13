@@ -10,6 +10,8 @@ interface Props {
   daysAhead?: number;
   canEdit: boolean;
   onStatusChange: (order: Order, status: OrderStatus) => void;
+  /** "Tudo OK" nos grupos Atrasadas e Hoje. */
+  onBulkOk: (groupLabel: string, orders: Order[]) => void;
 }
 
 const GROUP_STYLE = {
@@ -18,7 +20,7 @@ const GROUP_STYLE = {
   proximas: { label: "", text: "text-mist-300", badge: "bg-mist-500/15 text-mist-300" },
 } as const;
 
-export function DashboardStagePanel({ title, dateField, orders, daysAhead = 10, canEdit, onStatusChange }: Props) {
+export function DashboardStagePanel({ title, dateField, orders, daysAhead = 10, canEdit, onStatusChange, onBulkOk }: Props) {
   const navigate = useNavigate();
 
   const atrasadas = orders.filter((o) => isOverdue(o[dateField] as string | undefined));
@@ -40,6 +42,11 @@ export function DashboardStagePanel({ title, dateField, orders, daysAhead = 10, 
             <p className="text-xs uppercase tracking-wide text-mist-500 mb-1.5 flex items-center gap-2">
               <span className={GROUP_STYLE[g.key].text}>{g.label}</span>
               <span className={`badge ${GROUP_STYLE[g.key].badge}`}>{g.list.length}</span>
+              {g.key !== "proximas" && canEdit && g.list.length > 0 && (
+                <button type="button" className="btn-secondary !px-2 !py-1 text-xs normal-case ml-auto" onClick={() => onBulkOk(g.label, g.list)}>
+                  ✔ Tudo OK
+                </button>
+              )}
             </p>
             {g.list.length === 0 ? (
               <p className="text-xs text-mist-700 pb-1">Nenhum pedido.</p>

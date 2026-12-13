@@ -319,15 +319,23 @@ export interface PickingCardData {
   phone: string;
   /** Rótulos das datas que fizeram o pedido entrar na lista (ex.: "Retirada"). Ficam em destaque. */
   kinds: string[];
-  items: { item: OrderItem; color?: string; brand?: string }[];
+  items: { item: OrderItem; color?: string; brand?: string; pieces: { label: string; done: boolean }[] }[];
+  /** Total do pedido inteiro (mesmo que os filtros mostrem só parte das peças). */
+  adjust: { done: number; total: number };
+}
+
+/** Selo de ajuste. Usa borda e texto para continuar legível em impressão preto e branco. */
+function sealHtml(done: number, total: number): string {
+  if (total > 0 && done === total) return `<span class="pl-seal ok">✔ AJUSTADO</span>`;
+  return `<span class="pl-seal">FALTA AJUSTAR${done > 0 ? ` (${total - done} de ${total})` : ""}</span>`;
 }
 
 function pickingCardLines(c: PickingCardData): number {
   const o = c.order;
   const dates = [o.pickupDate, o.fittingDate, o.eventDate, o.returnDate].filter(Boolean).length;
-  let n = 3 + Math.ceil(dates / 2);
-  c.items.forEach(({ item }) => {
-    n += 1.5;
+  let n = 4.5 + Math.ceil(dates / 2);
+  c.items.forEach(({ item, pieces }) => {
+    n += 1.5 + pieces.length * 1.1;
     if (item.components && item.components.length > 0) n += 1;
     (item.measures || []).forEach((m, _i, arr) => {
       if (arr.length > 1) n += 1;
@@ -347,7 +355,7 @@ function pickingCardHtml(c: PickingCardData): string {
     date ? `<div class="pl-d${c.kinds.includes(label) ? " on" : ""}"><span>${label}:</span> ${dateBR(date)}${time ? ` ${esc(time)}` : ""}</div>` : "";
 
   const items = c.items
-    .map(({ item, color, brand }) => {
+    .map(({ item, color, brand, pieces }) => {
       const meta = [color, brand, item.components && item.components.length > 0 ? item.components.join(", ") : ""].filter(Boolean);
       const measures = (item.measures || [])
         .map((m, idx, arr) => {
@@ -361,6 +369,7 @@ function pickingCardHtml(c: PickingCardData): string {
       return `<div class="pl-it">
         <div class="pl-it-h"><b>${esc(item.productName)}</b> <span class="g">(${esc(item.internalCode)})</span>${item.quantity > 1 ? ` <b>× ${item.quantity}</b>` : ""}</div>
         ${meta.length > 0 ? `<div class="pl-meta">${esc(meta.join(" · "))}</div>` : ""}
+        ${pieces.map((p) => `<div class="pl-piece">${p.done ? "☑" : "☐"} ${esc(p.label)} — <b>${p.done ? "ajustado" : "falta ajustar"}</b></div>`).join("")}
         ${measures}
       </div>`;
     })
@@ -368,6 +377,7 @@ function pickingCardHtml(c: PickingCardData): string {
 
   return `<div class="pl-card">
     <div class="pl-top"><span class="pl-client">${esc(o.clientName)}</span><span class="pl-num">${esc(o.orderNumber)}</span></div>
+    <div>${sealHtml(c.adjust.done, c.adjust.total)}</div>
     <div class="pl-phone">Tel.: <b>${c.phone ? esc(c.phone) : "—"}</b></div>
     <div class="pl-dates">${when("Retirada", o.pickupDate, o.pickupTime)}${when("Prova", o.fittingDate, o.fittingTime)}${when("Evento", o.eventDate)}${when("Devolução", o.returnDate, o.returnTime)}</div>
     ${items}
@@ -387,6 +397,9 @@ const PICKING_PRINT_STYLE = `
   .pl-client { font-weight: bold; font-size: 10pt; }
   .pl-num { color: #555; white-space: nowrap; }
   .pl-phone { margin-bottom: 1mm; }
+  .pl-seal { display: inline-block; border: 1.5px dashed #000; border-radius: 3px; padding: 0.4mm 2mm; margin-bottom: 1mm; font-weight: bold; letter-spacing: 0.4px; }
+  .pl-seal.ok { border-style: solid; background: #000; color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pl-piece { margin-top: 0.5mm; }
   .pl-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3mm; margin-bottom: 1.2mm; color: #444; }
   .pl-d span { color: #777; }
   .pl-d.on { color: #000; font-weight: bold; }

@@ -2,10 +2,11 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ClientService } from "../../services/ClientService";
 import { ProductService } from "../../services/ProductService";
-import { OrderService } from "../../services/OrderService";
+import { OrderService, BulkStageStatus, BULK_STAGE_FROM } from "../../services/OrderService";
 import { CashFlowService } from "../../services/CashFlowService";
 import { PaymentService } from "../../services/PaymentService";
-import { Client, Order, OrderStatus, Product, CashRegister, Payment } from "../../types";
+import { Client, Order, OrderStatus, ORDER_STATUS_LABELS, Product, CashRegister, Payment } from "../../types";
+import { Modal } from "../../components/Modal";
 import { OrderStatusBadge } from "../../components/StatusBadge";
 import { DashboardStagePanel } from "../../components/DashboardStagePanel";
 import { useAuth } from "../../hooks/useAuth";
@@ -28,6 +29,10 @@ export default function Dashboard() {
   const [customEnd, setCustomEnd] = useState(() => todayYMD());
 
   const isManagerOrAdmin = isAdmin || user?.role === "manager";
+  const [bulk, setBulk] = useState<{ title: string; target: BulkStageStatus; list: Order[] } | null>(null);
+  const [approver, setApprover] = useState({ username: "", password: "" });
+  const [bulkError, setBulkError] = useState("");
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   useEffect(() => {
     const u1 = ClientService.subscribeAll(setClients);
@@ -124,6 +129,31 @@ export default function Dashboard() {
 
   const canEditOrders = can("orders", "edit");
 
+  function openBulk(title: string, target: BulkStageStatus, list: Order[]) {
+    setApprover({ username: "", password: "" });
+    setBulkError("");
+    setBulk({ title, target, list });
+  }
+
+  async function handleBulkConfirm(e: React.FormEvent) {
+    e.preventDefault();
+    if (!bulk) return;
+    setBulkBusy(true);
+    setBulkError("");
+    try {
+      const ids = bulk.list.filter((o) => BULK_STAGE_FROM[bulk.target].includes(o.status)).map((o) => o.id);
+      await OrderService.completeStageWithApproval(ids, bulk.target, approver, { id: user!.id, name: user!.name });
+      setBulk(null);
+    } catch (err: any) {
+      setBulkError(err.message || "Não foi possível concluir os pedidos.");
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  const bulkEligible = bulk ? bulk.list.filter((o) => BULK_STAGE_FROM[bulk.target].includes(o.status)) : [];
+  const bulkSkipped = bulk ? bulk.list.length - bulkEligible.length : 0;
+
   return (
     <div className="space-y-8">
       <PageHeader icon="dashboard" title="Painel geral" subtitle="Visão geral da operação, atualizada em tempo real." />
@@ -218,6 +248,7 @@ export default function Dashboard() {
             daysAhead={10}
             canEdit={canEditOrders}
             onStatusChange={handleStatusChange}
+            onBulkOk={(group, list) => openBulk(`Provas — ${group}`, "pronto_retirada", list)}
           />
           <DashboardStagePanel
             title="Retiradas"
@@ -226,6 +257,7 @@ export default function Dashboard() {
             daysAhead={10}
             canEdit={canEditOrders}
             onStatusChange={handleStatusChange}
+            onBulkOk={(group, list) => openBulk(`Retiradas — ${group}`, "retirado", list)}
           />
           <DashboardStagePanel
             title="Devoluções"
@@ -234,9 +266,51 @@ export default function Dashboard() {
             daysAhead={10}
             canEdit={canEditOrders}
             onStatusChange={handleStatusChange}
+            onBulkOk={(group, list) => openBulk(`Devoluções — ${group}`, "devolvido", list)}
           />
         </div>
       </div>
+
+      <Modal open={Boolean(bulk)} onClose={() => !bulkBusy && setBulk(null)} title="Tudo OK — aprovação necessária">
+        {bulk && (
+          <form onSubmit={handleBulkConfirm} className="space-y-4">
+            <p className="text-sm text-mist-100">
+              <b>{bulk.title}</b>: {bulkEligible.length} pedido(s) vão passar para <b>{ORDER_STATUS_LABELS[bulk.target]}</b>.
+            </p>
+            <ul className="max-h-48 overflow-y-auto space-y-1 text-sm">
+              {bulkEligible.map((o) => (
+                <li key={o.id}>
+                  <span className="text-diamond">{o.orderNumber}</span> · {o.clientName}
+                  {bulk.target === "retirado" && o.openValue > 0 && (
+                    <span className="text-warn"> · em aberto {o.openValue.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {bulkSkipped > 0 && (
+              <p className="text-xs text-warn">{bulkSkipped} pedido(s) ficam de fora (orçamento ainda não confirmado ou etapa incompatível).</p>
+            )}
+            <p className="text-xs text-mist-500">Digite o usuário e a senha de um administrador ou gerente para autorizar:</p>
+            <div>
+              <label>Usuário (administrador ou gerente)</label>
+              <input required value={approver.username} onChange={(e) => setApprover({ ...approver, username: e.target.value })} />
+            </div>
+            <div>
+              <label>Senha</label>
+              <input type="password" required value={approver.password} onChange={(e) => setApprover({ ...approver, password: e.target.value })} />
+            </div>
+            {bulkError && <p className="text-sm text-danger">{bulkError}</p>}
+            <div className="flex justify-end gap-2">
+              <button type="button" className="btn-secondary" disabled={bulkBusy} onClick={() => setBulk(null)}>
+                Cancelar
+              </button>
+              <button type="submit" className="btn-primary" disabled={bulkBusy || bulkEligible.length === 0}>
+                {bulkBusy ? "Verificando..." : "Autorizar e concluir"}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
 
       <div className="card p-5">
         <div className="flex items-center justify-between mb-4">

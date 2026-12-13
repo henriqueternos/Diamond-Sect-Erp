@@ -271,6 +271,10 @@ export interface Order {
   internalNotes?: string; // não aparece no contrato
 
   status: OrderStatus;
+  /** Peças já ajustadas, marcadas na lista de separação (chaves de utils/adjustments.ts). */
+  adjustedPieces?: string[];
+  /** Status anterior à primeira marcação, para voltar a ele se tudo for desmarcado. */
+  statusBeforeAdjust?: OrderStatus;
   sellerId?: string;
   sellerName?: string;
 
