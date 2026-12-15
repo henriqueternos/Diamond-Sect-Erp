@@ -147,14 +147,19 @@ export function MainLayout() {
         </nav>
 
         <div className="p-3 border-t border-ink-600 shrink-0">
-          <button
-            onClick={() => setCollapsed((c) => !c)}
-            className="btn-ghost w-full !justify-start text-xs mb-3 hidden lg:flex"
-            aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
-          >
-            <Icon name={collapsed ? "chevronsRight" : "chevronsLeft"} size={16} />
-            <span className={collapsed ? "hidden" : ""}>Recolher menu</span>
-          </button>
+          {/* Só no desktop. O "hidden" fica no wrapper porque .btn-ghost (fora do
+              @layer) sobrescreve o display do próprio botão e o fazia aparecer
+              no celular, onde o menu é gaveta e não recolhe. */}
+          <div className="hidden lg:block">
+            <button
+              onClick={() => setCollapsed((c) => !c)}
+              className="btn-ghost w-full !justify-start text-xs mb-3"
+              aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
+            >
+              <Icon name={collapsed ? "chevronsRight" : "chevronsLeft"} size={16} />
+              <span className={collapsed ? "hidden" : ""}>Recolher menu</span>
+            </button>
+          </div>
           <div className={`flex items-center gap-3 ${collapsed ? "lg:flex-col" : ""}`}>
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-steel/15 text-sm font-bold text-steel ring-1 ring-steel/30">
               {initial}
