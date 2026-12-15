@@ -60,6 +60,7 @@ export default {
       fontFamily: {
         display: ["'Manrope'", "sans-serif"],
         body: ["'Manrope'", "sans-serif"],
+        marca: ["'Sora'", "'Manrope'", "sans-serif"],
       },
       boxShadow: {
         card: "var(--shadow-card)",

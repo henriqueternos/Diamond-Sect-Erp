@@ -269,7 +269,12 @@ async function importBackup(
   const selected = preview.collections.filter((c) => c.known && opts.collections.includes(c.name));
   const hooks = {
     makeTimestamp: (s: number, n: number) => new Timestamp(s, n),
-    makeRef: (p: string) => doc(db, p),
+    // Referências vindas do backup só valem se apontarem para coleções do
+    // próprio sistema (um arquivo adulterado não consegue apontar para outro lugar).
+    makeRef: (p: string) => {
+      const col = String(p).split("/")[0];
+      return FIRESTORE_COLLECTIONS.some((c) => c.name === col) ? doc(db, p) : null;
+    },
   };
 
   // 1) Reenvio das fotos ao Cloudinary (opcional) -> troca os endereços

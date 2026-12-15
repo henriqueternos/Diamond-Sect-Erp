@@ -1,16 +1,18 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ClientService } from "../../services/ClientService";
+import { useCollectionCount } from "../../hooks/useCollectionCount";
 import { ProductService } from "../../services/ProductService";
 import { OrderService, BulkStageStatus, BULK_STAGE_FROM } from "../../services/OrderService";
 import { CashFlowService } from "../../services/CashFlowService";
 import { PaymentService } from "../../services/PaymentService";
-import { Client, Order, OrderStatus, ORDER_STATUS_LABELS, Product, CashRegister, Payment } from "../../types";
+import { Order, OrderStatus, ORDER_STATUS_LABELS, PAYMENT_METHOD_LABELS, Product, CashRegister, Payment } from "../../types";
 import { Modal } from "../../components/Modal";
 import { OrderStatusBadge } from "../../components/StatusBadge";
 import { DashboardStagePanel } from "../../components/DashboardStagePanel";
 import { useAuth } from "../../hooks/useAuth";
-import { isToday, todayYMD, toYMD } from "../../utils/dates";
+import { dateBR, isToday, todayYMD, toYMD } from "../../utils/dates";
+import { ADJUSTABLE_STATUSES, adjustedKeys, orderPieces } from "../../utils/adjustments";
+import { DrillDown, DrillDownModal } from "../../components/DrillDownModal";
 import { orderNetTotal } from "../../utils/orderTotals";
 import { StatCard } from "../../components/StatCard";
 import { PageHeader } from "../../components/PageHeader";
@@ -19,7 +21,8 @@ import { Icon } from "../../components/Icon";
 export default function Dashboard() {
   const navigate = useNavigate();
   const { user, can, isAdmin } = useAuth();
-  const [clients, setClients] = useState<Client[]>([]);
+  const clientCount = useCollectionCount("clients");
+  const [drillDown, setDrillDown] = useState<DrillDown | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [cashRegs, setCashRegs] = useState<CashRegister[]>([]);
@@ -35,13 +38,11 @@ export default function Dashboard() {
   const [bulkBusy, setBulkBusy] = useState(false);
 
   useEffect(() => {
-    const u1 = ClientService.subscribeAll(setClients);
     const u2 = ProductService.subscribeAll(setProducts);
     const u3 = OrderService.subscribeAll(setOrders);
     const u4 = CashFlowService.subscribeForDate(CashFlowService.todayId(), setCashRegs);
     const u5 = PaymentService.subscribeAll(setPayments);
     return () => {
-      u1();
       u2();
       u3();
       u4();
@@ -119,6 +120,56 @@ export default function Dashboard() {
     cashCardLabel = "Último saldo (caixa fechado)";
   }
 
+  const money = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const openOrder = (orderNumber: string) => navigate(`/pedidos?buscar=${encodeURIComponent(orderNumber)}`);
+  const periodLabel = periodStart === periodEnd ? dateBR(periodStart) : `${dateBR(periodStart)} a ${dateBR(periodEnd)}`;
+
+  /** De onde veio o "Valor recebido": cada pagamento do período, com atalho para o pedido. */
+  function showReceived() {
+    const list = payments
+      .filter((p) => p.date >= periodStart && p.date <= periodEnd && moneyOrders.some((o) => o.id === p.orderId))
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    setDrillDown({
+      title: "Valor recebido",
+      subtitle: `${list.length} pagamento(s) em ${periodLabel} · total ${money(receivedTotal)}`,
+      rows: list.map((p) => ({
+        label: `${p.orderNumber} · ${p.clientName}`,
+        sub: `${dateBR(p.date)} · ${PAYMENT_METHOD_LABELS[p.method]}${p.registeredByName ? ` · por ${p.registeredByName}` : ""}`,
+        value: money(p.amount),
+        openLabel: "Abrir pedido",
+        onOpen: () => openOrder(p.orderNumber),
+      })),
+    });
+  }
+
+  /** De onde veio o "Valor em aberto": pedidos do período que ainda têm saldo a receber. */
+  function showOpenBalance() {
+    const list = moneyOrders
+      .filter((o) => o.orderDate >= periodStart && o.orderDate <= periodEnd && (o.openValue || 0) > 0)
+      .sort((a, b) => (b.openValue || 0) - (a.openValue || 0));
+    setDrillDown({
+      title: "Valor em aberto",
+      subtitle: `${list.length} pedido(s) feitos em ${periodLabel} · total ${money(openBalance)}`,
+      rows: list.map((o) => ({
+        label: `${o.orderNumber} · ${o.clientName}`,
+        sub: `${ORDER_STATUS_LABELS[o.status]} · pedido de ${dateBR(o.orderDate)} · total ${money(orderNetTotal(o))}`,
+        value: money(o.openValue || 0),
+        openLabel: "Abrir pedido",
+        onOpen: () => openOrder(o.orderNumber),
+      })),
+    });
+  }
+
+  // Ajuste das peças (marcado na lista de separação).
+  const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
+  const adjustOf = (o: Order) => {
+    if (products.length === 0 || !ADJUSTABLE_STATUSES.includes(o.status)) return null;
+    const pieces = orderPieces(o, productById);
+    if (pieces.length === 0) return null;
+    const done = adjustedKeys(o, pieces);
+    return { done: pieces.filter((p) => done.has(p.key)).length, total: pieces.length };
+  };
+
   async function handleStatusChange(order: Order, status: OrderStatus) {
     try {
       await OrderService.update(order.id, { status }, { id: user!.id, name: user!.name });
@@ -157,6 +208,22 @@ export default function Dashboard() {
   return (
     <div className="space-y-8">
       <PageHeader icon="dashboard" title="Painel geral" subtitle="Visão geral da operação, atualizada em tempo real." />
+
+      <nav aria-label="Atalhos" className="quick">
+        {([
+          ["orders", "/pedidos", "receipt", "Pedidos", "Criar e acompanhar locações"],
+          ["clients", "/clientes", "users", "Clientes", "Buscar e cadastrar"],
+          ["calendar", "/agenda", "calendar", "Agenda", "Provas, retiradas e devoluções"],
+          ["cashFlow", "/caixa", "cash", "Caixa", "Entradas e saídas"],
+        ] as const)
+          .filter(([mod]) => can(mod, "view"))
+          .map(([mod, to, icon, title, text]) => (
+            <button key={mod} type="button" className="quick-item" onClick={() => navigate(to)}>
+              <span className="quick-icon"><Icon name={icon} size={20} /></span>
+              <span><strong>{title}</strong><small>{text}</small></span>
+            </button>
+          ))}
+      </nav>
 
       {isManagerOrAdmin && (
         <div className="flex flex-wrap items-end gap-3">
@@ -200,16 +267,18 @@ export default function Dashboard() {
               tone="success"
               icon="trendUp"
               label="Valor recebido"
-              hint="No período escolhido"
+              hint="No período escolhido · clique para ver os pagamentos"
               value={receivedTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+              onClick={showReceived}
             />
             <StatCard
               size="lg"
               tone="warn"
               icon="receipt"
               label="Valor em aberto"
-              hint="Dos pedidos feitos no período"
+              hint="Dos pedidos feitos no período · clique para ver quais"
               value={openBalance.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+              onClick={showOpenBalance}
             />
           </>
         )}
@@ -226,10 +295,11 @@ export default function Dashboard() {
           size="lg"
           icon="users"
           label="Base cadastrada"
-          hint={`${products.length} produto${products.length === 1 ? "" : "s"} no estoque`}
+          hint={`${products.length} produto${products.length === 1 ? "" : "s"} no estoque · clique para ver os clientes`}
+          onClick={() => navigate("/clientes")}
           value={
             <>
-              {clients.length} <span className="text-base font-semibold text-mist-500">cliente{clients.length === 1 ? "" : "s"}</span>
+              {clientCount ?? "…"} <span className="text-base font-semibold text-mist-500">cliente{clientCount === 1 ? "" : "s"}</span>
             </>
           }
         />
@@ -248,6 +318,7 @@ export default function Dashboard() {
             daysAhead={10}
             canEdit={canEditOrders}
             onStatusChange={handleStatusChange}
+            adjustOf={adjustOf}
             onBulkOk={(group, list) => openBulk(`Provas — ${group}`, "pronto_retirada", list)}
           />
           <DashboardStagePanel
@@ -257,6 +328,7 @@ export default function Dashboard() {
             daysAhead={10}
             canEdit={canEditOrders}
             onStatusChange={handleStatusChange}
+            adjustOf={adjustOf}
             onBulkOk={(group, list) => openBulk(`Retiradas — ${group}`, "retirado", list)}
           />
           <DashboardStagePanel
@@ -393,6 +465,8 @@ export default function Dashboard() {
           </table>
         </div>
       </div>
+
+      <DrillDownModal drillDown={drillDown} onClose={() => setDrillDown(null)} />
     </div>
   );
 }

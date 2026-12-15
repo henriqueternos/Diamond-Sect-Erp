@@ -1,10 +1,10 @@
 import { createUserWithEmailAndPassword, signOut } from "firebase/auth";
-import { collection, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "../firebase/firebaseConfig";
 import { getSecondaryAuth } from "../firebase/secondaryAuth";
 import { AppUser, ModuleKey, PermissionAction, Permissions, UserRole } from "../types";
 import { LogService } from "./LogService";
-import { AuthService } from "./AuthService";
+import { AuthService, loginLookupKey } from "./AuthService";
 
 const usersCol = collection(db, "users");
 
@@ -80,6 +80,9 @@ export const EmployeeService = {
       createdAt: serverTimestamp(),
     });
 
+    // Índice usado só para o login achar o e-mail pelo nome de usuário.
+    await setDoc(doc(db, "loginLookup", loginLookupKey(login)), { uid, email: data.email });
+
     await LogService.record({
       userId: admin.id,
       userName: admin.name,
@@ -90,6 +93,22 @@ export const EmployeeService = {
     });
 
     return uid;
+  },
+
+  /**
+   * Garante que cada funcionário já cadastrado tenha o registro em
+   * `loginLookup` (necessário porque `users` deixou de ser legível sem login).
+   * Só roda para administrador e é seguro repetir: apenas cria o que faltar.
+   */
+  async syncLoginLookup(): Promise<void> {
+    const snap = await getDocs(collection(db, "users"));
+    for (const d of snap.docs) {
+      const u = d.data() as { loginUsername?: string; email?: string };
+      if (!u.loginUsername || !u.email) continue;
+      const ref = doc(db, "loginLookup", loginLookupKey(u.loginUsername));
+      if ((await getDoc(ref)).exists()) continue;
+      await setDoc(ref, { uid: d.id, email: u.email });
+    }
   },
 
   async updatePermissions(uid: string, permissions: Permissions, admin: { id: string; name: string }) {

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { OrderService } from "../../services/OrderService";
 import { ProductService } from "../../services/ProductService";
 import { ClientService } from "../../services/ClientService";
@@ -92,6 +93,9 @@ export default function PickingList() {
     retirada: true,
     devolucao: true,
   });
+  const [searchParams] = useSearchParams();
+  // Vem do dashboard: abre a lista já filtrada pelo pedido clicado.
+  const [orderFilter, setOrderFilter] = useState(searchParams.get("buscar") || "");
   const [productType, setProductType] = useState("");
   const [nameFilter, setNameFilter] = useState("");
   const [codeFilter, setCodeFilter] = useState("");
@@ -153,6 +157,7 @@ export default function PickingList() {
     orders
       .filter((o) => o.status !== "cancelado")
       .filter((o) => !onlyPending || !DONE_STATUSES.includes(o.status))
+      .filter((o) => !orderFilter || searchKey(`${o.orderNumber} ${o.clientName}`).includes(searchKey(orderFilter)))
       .forEach((o) => {
         kinds.forEach(({ key, label, field, timeField }) => {
           if (!dateKinds[key]) return;
@@ -196,7 +201,7 @@ export default function PickingList() {
       const kb = `${b.date} ${b.time || "99:99"}`;
       return ka > kb ? 1 : ka < kb ? -1 : 0;
     });
-  }, [orders, productById, clientById, rangeStart, rangeEnd, dateKinds, onlyPending, productType, nameFilter, codeFilter, colorFilter, brandFilter, statusFilter]);
+  }, [orders, productById, clientById, rangeStart, rangeEnd, dateKinds, onlyPending, orderFilter, productType, nameFilter, codeFilter, colorFilter, brandFilter, statusFilter]);
 
   // Um cartão por pedido, com as peças que passaram nos filtros (já na ordem da data mais próxima).
   const cards: PickingCard[] = useMemo(() => {
@@ -453,6 +458,10 @@ export default function PickingList() {
                 </option>
               ))}
             </select>
+          </div>
+          <div>
+            <label>Pedido ou cliente</label>
+            <input placeholder="Ex.: DS-000123 ou nome" value={orderFilter} onChange={(e) => setOrderFilter(e.target.value)} />
           </div>
           <div>
             <label>Nome do produto</label>

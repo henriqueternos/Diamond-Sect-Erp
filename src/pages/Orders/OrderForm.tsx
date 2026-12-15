@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Client, Order, OrderItem, OrderType, PaymentMethod, PAYMENT_METHOD_LABELS, Product, ClientCategory, CLIENT_CATEGORY_LABELS, ORDER_STATUS_LABELS, SurchargeMode, MeasureValues } from "../../types";
 import { ClientService } from "../../services/ClientService";
 import { ZoomableImage } from "../../components/ImageLightbox";
@@ -620,7 +620,8 @@ export function OrderForm({
   const gapText = (days: number) => (days === 0 ? "mesmo dia" : days === 1 ? "1 dia" : `${days} dias`);
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 max-w-5xl mx-auto">
+    <form onSubmit={handleSubmit} className="pedido space-y-5 max-w-5xl mx-auto">
+      <StepNav />
       {/* 1 — Cliente e tipo */}
       <Section n={1} title="Cliente e tipo de pedido" hint="Quem está fazendo o pedido e se é locação ou venda.">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1254,7 +1255,9 @@ export function OrderForm({
 
       {errorMsg && <div className="text-sm text-danger bg-danger/10 border border-danger/30 rounded-lg px-3 py-2">{errorMsg}</div>}
 
-      <div className="flex justify-end gap-2 pb-2">
+      <div className="pedido-bar">
+        <div className="pedido-total"><small>Total do pedido</small><strong>{money(netTotal)}</strong></div>
+        <div className="pedido-total mr-auto"><small>Em aberto</small><strong className="text-warn">{money(totals.openValue)}</strong></div>
         <button type="button" className="btn-secondary" onClick={onCancel}>
           Cancelar
         </button>
@@ -1266,12 +1269,32 @@ export function OrderForm({
   );
 }
 
-/** Cartão de seção da tela de pedido: número dourado, título e subtítulo. */
+/** Atalhos para as etapas que estão na tela (só rolam a página; não escondem nada). */
+function StepNav() {
+  const ref = useRef<HTMLElement>(null);
+  const [steps, setSteps] = useState<string[]>([]);
+  const sections = () => Array.from(ref.current?.closest("form")?.querySelectorAll<HTMLElement>("section[data-step]") ?? []);
+  useEffect(() => {
+    const next = sections().map((el) => el.dataset.step!);
+    if (next.join("|") !== steps.join("|")) setSteps(next);
+  });
+  return (
+    <nav ref={ref} className="pedido-steps" aria-label="Etapas do pedido">
+      {steps.map((title, i) => (
+        <button key={title} type="button" onClick={() => sections()[i]?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+          <b>{i + 1}</b> {title}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+/** Cartão de seção da tela de pedido: número, título e subtítulo. */
 function Section({ n, title, hint, children }: { n: number; title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="card p-5 border-silver-soft/50">
+    <section data-step={title} className="card p-5">
       <header className="flex items-center gap-3 mb-4">
-        <span className="w-8 h-8 shrink-0 rounded-full border border-silver-soft text-champagne text-sm font-semibold flex items-center justify-center bg-champagne-dim/30">
+        <span className="w-9 h-9 shrink-0 rounded-xl bg-steel text-white text-sm font-bold flex items-center justify-center">
           {n}
         </span>
         <div className="min-w-0">

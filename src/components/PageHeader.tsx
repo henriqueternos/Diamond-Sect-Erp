@@ -14,10 +14,10 @@ export function PageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="page-hero relative flex flex-wrap items-end justify-between gap-4">
       <div className="flex items-center gap-3.5 min-w-0">
         {icon && (
-          <span className="hidden sm:flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-steel/10 text-steel ring-1 ring-steel/20">
+          <span className="hidden sm:flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-steel text-white shadow-lg">
             <Icon name={icon} size={24} />
           </span>
         )}
@@ -26,7 +26,7 @@ export function PageHeader({
           {subtitle && <p className="text-sm text-mist-500 mt-0.5">{subtitle}</p>}
         </div>
       </div>
-      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+      {children && <div className="relative flex flex-wrap items-center gap-2">{children}</div>}
     </div>
   );
 }

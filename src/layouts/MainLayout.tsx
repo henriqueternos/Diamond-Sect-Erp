@@ -6,6 +6,7 @@ import { Icon, IconName } from "../components/Icon";
 import { NotificationsBell } from "../components/NotificationsBell";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { useAuth } from "../hooks/useAuth";
+import { useAppearance } from "../contexts/AppearanceContext";
 import { AuthService } from "../services/AuthService";
 import { ModuleKey, ROLE_LABELS } from "../types";
 
@@ -45,6 +46,7 @@ const NAV_ITEMS: NavItem[] = [
 export function MainLayout() {
   const { user, can, isAdmin } = useAuth();
   const navigate = useNavigate();
+  const appearance = useAppearance();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -86,17 +88,30 @@ export function MainLayout() {
           rolagem (que é o que travava no Safari do iPhone, na horizontal). */}
       <aside
         className={`
-          fixed inset-y-0 left-0 z-40 flex flex-col
+          side fixed inset-y-0 left-0 z-40 flex flex-col
           ${collapsed ? "lg:w-[76px]" : "lg:w-64"} w-64
           ${mobileOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0
-          bg-ink-800 border-r border-ink-600
+          border-r border-ink-600
           transition-transform lg:transition-[width] duration-200
         `}
       >
         {/* Faixa escura de marca: o logotipo é prata sobre preto, então o topo
             do menu fica escuro nos dois temas. Clique na logo para ver o brilho. */}
         <div className="brand-strip relative z-10 flex items-center px-4 h-16 shrink-0">
-          <BrandLockup markHeight={26} wordmarkWidth={124} wordmarkClassName={collapsed ? "lg:hidden" : ""} />
+          {appearance.panelName || appearance.logoUrl ? (
+            <div className="flex items-center gap-3 min-w-0">
+              {appearance.logoUrl ? (
+                <img src={appearance.logoUrl} alt="" className="h-9 w-9 shrink-0 rounded-lg bg-white object-contain p-0.5" />
+              ) : (
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-steel text-sm font-extrabold text-white">
+                  {appearance.panelName.trim().charAt(0).toUpperCase()}
+                </span>
+              )}
+              <span className={`truncate text-sm font-bold text-white ${collapsed ? "lg:hidden" : ""}`}>{appearance.panelName}</span>
+            </div>
+          ) : (
+            <BrandLockup markHeight={26} wordmarkWidth={124} wordmarkClassName={collapsed ? "lg:hidden" : ""} />
+          )}
         </div>
 
         <nav className="flex-1 py-3 px-2 overflow-y-auto overscroll-contain">

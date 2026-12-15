@@ -5,20 +5,16 @@ import {
   sendPasswordResetEmail,
   User as FirebaseUser,
 } from "firebase/auth";
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  query,
-  where,
-  limit,
-} from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "../firebase/firebaseConfig";
 import { AppUser, Permissions } from "../types";
 import { LogService } from "./LogService";
 
-const usersCol = collection(db, "users");
+/** Chave pública usada para achar o e-mail de um usuário ANTES do login.
+ *  Só dá para ler um registro sabendo a chave inteira; listar é bloqueado. */
+export function loginLookupKey(username: string) {
+  return `login__${encodeURIComponent(username.trim().toLowerCase())}`;
+}
 
 const LOCKOUT_KEY_PREFIX = "ds_login_attempts_";
 const MAX_ATTEMPTS = 5;
@@ -50,15 +46,13 @@ export const AuthService = {
   /** Permite login digitando apenas o "usuário" (nome de usuário). Internamente
    *  buscamos no Firestore qual e-mail está vinculado a esse login. */
   async findEmailByUsername(username: string): Promise<string | null> {
-    const q = query(
-      usersCol,
-      where("loginUsername", "==", username.trim()),
-      limit(1)
-    );
-    const snap = await getDocs(q);
-    if (snap.empty) return null;
-    const data = snap.docs[0].data() as AppUser;
-    return data.email ?? null;
+    if (!username.trim()) return null;
+    // Índice público `loginLookup` (leitura só pela chave exata). A coleção
+    // `users` não é mais legível por quem não está logado.
+    const snap = await getDoc(doc(db, "loginLookup", loginLookupKey(username)));
+    if (!snap.exists()) return null;
+    const email = (snap.data() as { email?: unknown }).email;
+    return typeof email === "string" ? email : null;
   },
 
   isLockedOut(username: string): { locked: boolean; minutesLeft?: number } {

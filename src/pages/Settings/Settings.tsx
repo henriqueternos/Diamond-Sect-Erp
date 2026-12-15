@@ -3,8 +3,9 @@ import { SettingsService } from "../../services/SettingsService";
 import { CompanySettings, DocumentSettings } from "../../types";
 import { useAuth } from "../../hooks/useAuth";
 import EmployeesTab from "./EmployeesTab";
+import AppearanceTab from "./AppearanceTab";
 
-type Tab = "empresa" | "contrato" | "retirada" | "funcionarios";
+type Tab = "empresa" | "aparencia" | "contrato" | "retirada" | "funcionarios";
 
 export default function Settings() {
   const { isAdmin } = useAuth();
@@ -72,13 +73,13 @@ export default function Settings() {
       </div>
 
       <div className="flex gap-2 flex-wrap">
-        {(["empresa", "contrato", "retirada", "funcionarios"] as Tab[]).map((t) => (
+        {(["empresa", "aparencia", "contrato", "retirada", "funcionarios"] as Tab[]).map((t) => (
           <button
             key={t}
             className={tab === t ? "btn-primary !py-1.5" : "btn-secondary !py-1.5"}
             onClick={() => setTab(t)}
           >
-            {t === "empresa" ? "Empresa" : t === "contrato" ? "Contrato" : t === "retirada" ? "Retirada" : "Funcionários"}
+            {t === "empresa" ? "Empresa" : t === "aparencia" ? "Aparência" : t === "contrato" ? "Contrato" : t === "retirada" ? "Retirada" : "Funcionários"}
           </button>
         ))}
       </div>
@@ -86,6 +87,7 @@ export default function Settings() {
       {savedMsg && <div className="text-sm text-success bg-success/10 border border-success/30 rounded-lg px-3 py-2">{savedMsg}</div>}
 
       {tab === "funcionarios" && <EmployeesTab />}
+      {tab === "aparencia" && <AppearanceTab />}
 
 
       {tab === "empresa" && company && (

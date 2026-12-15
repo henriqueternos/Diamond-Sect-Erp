@@ -19,13 +19,14 @@ service cloud.firestore {
       return isSignedIn() && (myProfile().role == 'admin' || myProfile().role == 'manager');
     }
 
-    // Coleção de usuários: leitura aberta de propósito (mesmo sem login), para
-    // que a tela de login consiga descobrir qual e-mail está vinculado a um
-    // nome de usuário ANTES da pessoa estar autenticada. Isso expõe nome de
-    // usuário, e-mail interno e cargo de quem está cadastrado — nunca senha.
-    // Ver seção "Auditoria" do README para uma versão mais restrita futura.
+    // Coleção de usuários. Antes a leitura era aberta (para o login achar o
+    // e-mail pelo nome de usuário). Agora o login usa o índice `loginLookup`
+    // (no fim do arquivo) e esta coleção só é lida por quem está logado:
+    //  - cada pessoa lê o PRÓPRIO perfil;
+    //  - o administrador lê (e lista) todos.
     match /users/{userId} {
-      allow read: if true;
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
       allow write: if isAdmin();
     }
 
@@ -43,10 +44,12 @@ service cloud.firestore {
 
     // Coleções de cadastro geral: leitura/escrita para usuários autenticados.
     match /clients/{id} {
-      allow read, write: if isSignedIn();
+      allow read, create, update: if isSignedIn();
+      allow delete: if isManagerOrAdmin();
     }
     match /products/{id} {
-      allow read, write: if isSignedIn();
+      allow read, create, update: if isSignedIn();
+      allow delete: if isManagerOrAdmin();
     }
     match /employees/{id} {
       allow read: if isSignedIn();
@@ -90,7 +93,10 @@ service cloud.firestore {
       allow read, create, update: if isSignedIn();
       allow delete: if isManagerOrAdmin();
     }
-    match /expenses/{id} { allow read, write: if isSignedIn(); }
+    match /expenses/{id} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isManagerOrAdmin();
+    }
     match /cashFlow/{id} {
       allow read, create, update: if isSignedIn();
       allow delete: if isAdmin();
@@ -102,6 +108,22 @@ service cloud.firestore {
     match /calendarEvents/{id} { allow read, write: if isSignedIn(); }
 
     // Controle de nota fiscal — coleção própria, separada do pedido.
-    match /invoices/{id} { allow read, write: if isSignedIn(); }
+    match /invoices/{id} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isManagerOrAdmin();
+    }
+
+    // Índice usado SÓ para o login achar o e-mail de um usuário (chave =
+    // login__nome-de-usuario). Só dá para ler um registro sabendo a chave
+    // inteira; listar é bloqueado. Quem grava é o administrador.
+    match /loginLookup/{key} {
+      allow get: if true;
+      allow create, update: if isAdmin()
+        && key.matches('^login__.+')
+        && request.resource.data.keys().hasOnly(['uid', 'email'])
+        && request.resource.data.uid is string
+        && request.resource.data.email is string;
+      allow delete: if isAdmin();
+    }
   }
 }

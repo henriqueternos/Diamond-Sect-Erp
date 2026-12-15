@@ -12,6 +12,8 @@ interface Props {
   onStatusChange: (order: Order, status: OrderStatus) => void;
   /** "Tudo OK" nos grupos Atrasadas e Hoje. */
   onBulkOk: (groupLabel: string, orders: Order[]) => void;
+  /** Andamento do ajuste do pedido (null = não se aplica). Clicar leva à lista de separação. */
+  adjustOf?: (order: Order) => { done: number; total: number } | null;
 }
 
 const GROUP_STYLE = {
@@ -20,7 +22,7 @@ const GROUP_STYLE = {
   proximas: { label: "", text: "text-mist-300", badge: "bg-mist-500/15 text-mist-300" },
 } as const;
 
-export function DashboardStagePanel({ title, dateField, orders, daysAhead = 10, canEdit, onStatusChange, onBulkOk }: Props) {
+export function DashboardStagePanel({ title, dateField, orders, daysAhead = 10, canEdit, onStatusChange, onBulkOk, adjustOf }: Props) {
   const navigate = useNavigate();
 
   const atrasadas = orders.filter((o) => isOverdue(o[dateField] as string | undefined));
@@ -66,6 +68,21 @@ export function DashboardStagePanel({ title, dateField, orders, daysAhead = 10, 
                       </button>
                       <p className="truncate text-mist-100">{o.clientName}</p>
                       <p className="text-[11px] text-mist-500">{dateBR(o[dateField] as string | undefined)}</p>
+                      {(() => {
+                        const adj = adjustOf?.(o);
+                        if (!adj) return null;
+                        const all = adj.done === adj.total;
+                        return (
+                          <button
+                            type="button"
+                            title="Ver na lista de separação"
+                            className={`badge mt-1 hover:underline ${all ? "bg-success/15 text-success" : "bg-warn/15 text-warn"}`}
+                            onClick={() => navigate(`/lista-separacao?buscar=${encodeURIComponent(o.orderNumber)}`)}
+                          >
+                            {all ? "✔ Ajustado" : `Ajuste ${adj.done}/${adj.total}`}
+                          </button>
+                        );
+                      })()}
                     </div>
                     <select
                       value={o.status}

@@ -55,7 +55,7 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-10 relative overflow-hidden">
+    <div className="login min-h-screen flex items-center justify-center gap-16 px-4 py-10 relative overflow-hidden">
       {/* Fundo: grade de pontinhos que some nas bordas + "R" gigante bem apagado */}
       <div className="dots-bg absolute inset-0 pointer-events-none" />
       <div className="absolute -bottom-40 -left-32 opacity-[0.05] pointer-events-none select-none">
@@ -65,6 +65,17 @@ export default function Login() {
       <div className="absolute top-4 right-4 z-10">
         <ThemeToggle />
       </div>
+
+      <section className="login-pitch relative">
+        <h2>Seu negócio organizado, do pedido ao caixa.</h2>
+        <p>Tudo em um só lugar, no computador ou no celular.</p>
+        <ul>
+          <li>Pedidos com aviso de conflito de disponibilidade</li>
+          <li>Contratos e comprovantes em PDF</li>
+          <li>Caixa, despesas e relatórios com gráficos</li>
+          <li>Permissões separadas para cada funcionário</li>
+        </ul>
+      </section>
 
       <div className="relative w-full max-w-sm page-enter">
         {/* A logo é prata sobre preto: fica numa "placa" escura que combina com os dois temas. */}

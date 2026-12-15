@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { User as FirebaseUser } from "firebase/auth";
 import { AuthService } from "../services/AuthService";
+import { EmployeeService } from "../services/EmployeeService";
 import { AppUser } from "../types";
 
 interface AuthContextValue {
@@ -32,6 +33,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     setProfile(p);
+
+    // O login deixou de ler `users`: o admin cria, uma vez por sessão, os
+    // registros de `loginLookup` que faltarem (seguro repetir).
+    if (p && p.role === "admin" && !sessionStorage.getItem("ds_lookup_synced")) {
+      sessionStorage.setItem("ds_lookup_synced", "1");
+      EmployeeService.syncLoginLookup().catch((err: unknown) => {
+        if (import.meta.env.DEV) console.warn("Não foi possível sincronizar o índice de login:", err);
+      });
+    }
   }
 
   useEffect(() => {
@@ -46,7 +56,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch (err) {
         // Falha ao ler o perfil (rede, regras): não deixa a tela travada em
         // "carregando" — cai para o estado sem perfil.
-        console.warn("Não foi possível carregar o perfil:", err);
+        if (import.meta.env.DEV) console.warn("Não foi possível carregar o perfil:", err);
         setProfile(null);
       } finally {
         setLoading(false);

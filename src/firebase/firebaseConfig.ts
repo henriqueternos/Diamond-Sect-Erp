@@ -3,9 +3,10 @@ import { getAuth } from "firebase/auth";
 import { initializeFirestore } from "firebase/firestore";
 
 // Configuração do projeto Diamond Sect
-// IMPORTANTE: substitua "INSERIR_API_KEY_REAL_AQUI" pela apiKey real do seu
-// projeto Firebase (Console Firebase > Configurações do projeto > Seus apps).
-// Nenhum outro dado precisa ser alterado.
+// A apiKey do Firebase para web é pública por natureza (ela só identifica o
+// projeto). Quem protege os dados são as regras do Firestore (firestore.rules).
+// Recomendado: no Google Cloud Console > APIs e serviços > Credenciais, restrinja
+// esta chave ao domínio do sistema (restrição por "referenciador HTTP").
 const firebaseConfig = {
   apiKey: "AIzaSyBk6jVkDMJ8-Nq1HZS5q-JeaF6w_NQzJ1I",
   authDomain: "diamond-sect-sistem.firebaseapp.com",
